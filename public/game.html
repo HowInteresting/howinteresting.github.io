@@ -1,0 +1,4969 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f1a17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>老师憋不住了</title>
+    <style>
+      :root {
+        --bg: #0f1a17;
+        --chalk: #e9f0e6;
+        --dim: rgba(233, 240, 230, 0.55);
+        --red: #ff5d50;
+        --gold: #ffd166;
+        --blue: #8fd3ff;
+        --purple: #c9a7ff;
+        --green: #7ee0b8;
+        --line: rgba(233, 240, 230, 0.14);
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .hidden {
+        display: none !important;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--chalk);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        touch-action: manipulation;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 60% at 50% 0%, rgba(90, 160, 130, 0.1), transparent 60%),
+          radial-gradient(90% 50% at 50% 100%, rgba(255, 93, 80, 0.07), transparent 60%);
+      }
+      #app {
+        position: relative;
+        height: 100dvh;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: calc(8px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
+        gap: 7px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--dim);
+        flex: 0 0 auto;
+      }
+      #daytag {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        color: var(--chalk);
+      }
+      #comboTag {
+        font-size: 10px;
+        color: var(--gold);
+        border: 1px solid rgba(255, 209, 102, 0.5);
+        padding: 2px 6px;
+        border-radius: 99px;
+        white-space: nowrap;
+        background: rgba(255, 209, 102, 0.1);
+      }
+      #ragetag {
+        color: var(--gold);
+        font-weight: 600;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      #ragetag b {
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .iconbtn {
+        width: 30px;
+        height: 30px;
+        flex: 0 0 auto;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--chalk);
+        font-size: 13px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .iconbtn:active {
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      #meters {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        color: var(--dim);
+        flex: 0 0 auto;
+      }
+      #meters .mlabel {
+        flex: 0 0 auto;
+        letter-spacing: 1px;
+      }
+      .track {
+        flex: 1 1 0;
+        height: 7px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .track > div {
+        height: 100%;
+        width: 0;
+        border-radius: 99px;
+        transition:
+          width 0.45s cubic-bezier(0.2, 0.8, 0.3, 1),
+          background 0.4s;
+      }
+      #enbar {
+        background: linear-gradient(90deg, #3fa87a, #7ee0b8);
+      }
+      #bpbar {
+        background: linear-gradient(90deg, #6fcf97, #7ee0b8);
+      }
+      #bpbar.danger {
+        animation: bpPulse 0.9s ease-in-out infinite;
+      }
+      @keyframes bpPulse {
+        0%,
+        100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.7);
+        }
+      }
+      .mnum {
+        flex: 0 0 22px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+      }
+
+      #questBar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        color: var(--dim);
+        flex: 0 0 auto;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      #questBar .ql {
+        flex: 0 0 auto;
+        letter-spacing: 1px;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        padding: 1px 7px;
+        font-size: 10px;
+      }
+      #questText {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: rgba(233, 240, 230, 0.82);
+      }
+      #questText.done {
+        color: var(--green);
+      }
+      #board {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        padding-bottom: 4px;
+      }
+      @media (max-height: 730px) {
+        #board {
+          justify-content: flex-start;
+        }
+      }
+      #eventCard {
+        flex: 0 0 auto;
+        border: 2px dashed var(--line);
+        border-radius: 20px;
+        padding: 14px 15px 13px;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.015);
+        transition:
+          border-color 0.3s,
+          background 0.3s;
+      }
+      #eventCard.hot {
+        border-color: rgba(255, 93, 80, 0.5);
+        background: radial-gradient(75% 70% at 50% 30%, rgba(255, 93, 80, 0.1), transparent 70%);
+      }
+      #eventCard.hot.warn {
+        animation: cardPulse 1.3s ease-in-out infinite;
+      }
+      @keyframes cardPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(255, 93, 80, 0);
+        }
+        50% {
+          box-shadow: 0 0 26px 0 rgba(255, 93, 80, 0.28);
+        }
+      }
+      #metaRow {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 10px;
+        color: var(--dim);
+        letter-spacing: 1px;
+      }
+      #timeTag {
+        color: var(--gold);
+        border: 1px solid rgba(255, 209, 102, 0.35);
+        padding: 1px 7px;
+        border-radius: 99px;
+        font-variant-numeric: tabular-nums;
+      }
+      #slotTag {
+        border: 1px solid var(--line);
+        padding: 1px 7px;
+        border-radius: 99px;
+      }
+      #evEmoji {
+        font-size: 26px;
+        line-height: 1;
+      }
+      #evTitle {
+        margin: 4px 0 5px;
+        font-size: clamp(18px, 5.4vw, 23px);
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        line-height: 1.25;
+      }
+      #evScene {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--dim);
+        font-style: italic;
+      }
+
+      #options {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        flex: 0 0 auto;
+      }
+      .opt {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        padding: 12px 13px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--chalk);
+        text-align: left;
+        font-family: inherit;
+        font-size: 14.5px;
+        line-height: 1.45;
+        cursor: pointer;
+        transition:
+          transform 0.08s,
+          background 0.15s;
+        animation: optIn 0.25s ease-out backwards;
+      }
+      .opt:active {
+        transform: scale(0.983);
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .opt .txt {
+        flex: 1;
+        min-width: 0;
+      }
+      @keyframes optIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      #result {
+        flex: 0 0 auto;
+        padding: 15px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        animation: up 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+      }
+      @keyframes up {
+        from {
+          transform: translateY(10px);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      #rtext {
+        font-size: 15px;
+        line-height: 1.6;
+        margin: 0 0 10px;
+      }
+      .react {
+        margin: 0 0 11px;
+        padding: 9px 12px;
+        border-left: 3px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 0 10px 10px 0;
+      }
+      .react .rl {
+        font-size: 10px;
+        letter-spacing: 2px;
+        color: var(--dim);
+        display: block;
+        margin-bottom: 3px;
+      }
+      .react p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: rgba(233, 240, 230, 0.88);
+      }
+      #rnums {
+        font-size: 11.5px;
+        color: var(--gold);
+        margin-bottom: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .wide {
+        width: 100%;
+        padding: 13px;
+        border-radius: 14px;
+        border: none;
+        background: linear-gradient(180deg, #ffe08a, #ffb84d);
+        color: #22160a;
+        font-size: 15.5px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .wide:active {
+        transform: scale(0.99);
+        filter: brightness(0.96);
+      }
+
+      footer {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 2px;
+      }
+      #lastLine {
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--dim);
+        min-height: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #shopBtn {
+        width: 100%;
+        padding: 9px;
+        border-radius: 13px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--chalk);
+        font-size: 12.5px;
+        font-family: inherit;
+        cursor: pointer;
+        letter-spacing: 1px;
+      }
+      #shopBtn:active {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      #fx {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 60;
+        overflow: hidden;
+      }
+      .num {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        font-size: 23px;
+        color: #fff;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+        white-space: nowrap;
+      }
+      .num.crit {
+        color: var(--gold);
+        font-size: 31px;
+        text-shadow:
+          0 0 16px rgba(255, 209, 102, 0.8),
+          0 2px 8px rgba(0, 0, 0, 0.6);
+      }
+      .num.mad {
+        color: #ff5d50;
+        font-size: 36px;
+        text-shadow:
+          0 0 22px rgba(255, 60, 48, 0.9),
+          0 2px 8px rgba(0, 0, 0, 0.6);
+      }
+      .confetti {
+        position: absolute;
+        width: 8px;
+        height: 12px;
+        border-radius: 2px;
+        will-change: transform, opacity;
+      }
+
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background: rgba(4, 10, 8, 0.8);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        padding: 16px;
+        animation: fade 0.18s ease-out;
+        overflow-y: auto;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .panel {
+        width: 100%;
+        max-width: 460px;
+        max-height: 86dvh;
+        overflow-y: auto;
+        background: #16241f;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+        animation: up 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+        margin: auto 0;
+      }
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 20px;
+        letter-spacing: 1px;
+      }
+      .panelhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 14px;
+      }
+      .panelhead b {
+        font-size: 17px;
+        letter-spacing: 1px;
+      }
+      .panelhead span {
+        font-size: 13px;
+        color: var(--gold);
+      }
+      .hint {
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--dim);
+        margin: 0 0 9px;
+      }
+      .hint b {
+        color: var(--chalk);
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .item .ico {
+        font-size: 24px;
+        width: 30px;
+        text-align: center;
+      }
+      .item .meta {
+        flex: 1;
+        min-width: 0;
+      }
+      .item .meta .n {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .item .meta .d {
+        font-size: 12px;
+        color: var(--dim);
+        margin-top: 3px;
+        line-height: 1.4;
+      }
+      .item .lv {
+        font-size: 11px;
+        color: var(--dim);
+        margin-left: 4px;
+        font-weight: 400;
+      }
+      .buy {
+        flex: 0 0 auto;
+        padding: 9px 13px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 209, 102, 0.4);
+        background: rgba(255, 209, 102, 0.12);
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        min-width: 76px;
+        font-variant-numeric: tabular-nums;
+      }
+      .buy:disabled {
+        opacity: 0.35;
+        border-color: var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--dim);
+      }
+      .buy:active:not(:disabled) {
+        background: rgba(255, 209, 102, 0.24);
+      }
+      .statrow {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13.5px;
+        padding: 7px 0;
+        border-bottom: 1px dashed var(--line);
+      }
+      .statrow:last-of-type {
+        border-bottom: none;
+      }
+      .statrow span:last-child {
+        color: var(--gold);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .questbox {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 11px 12px;
+        margin: 0 0 12px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .questbox .qt {
+        font-size: 10px;
+        letter-spacing: 2px;
+        color: var(--dim);
+        display: block;
+        margin-bottom: 5px;
+      }
+      .questbox .qn {
+        font-size: 14.5px;
+        line-height: 1.45;
+      }
+      .questbox .qdone {
+        color: var(--green);
+        font-weight: 700;
+        margin-left: 6px;
+      }
+      .questbox .qfail {
+        color: var(--red);
+        font-weight: 700;
+        margin-left: 6px;
+      }
+      .gradebox {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 4px 0 12px;
+      }
+      .gradebox .g {
+        font-size: 40px;
+        font-weight: 900;
+        line-height: 1;
+        color: var(--gold);
+      }
+      .gradebox .gt {
+        font-size: 13px;
+        color: var(--dim);
+        line-height: 1.5;
+      }
+      #boomPanel {
+        background: radial-gradient(120% 80% at 50% 0%, #3a1410, #1a0f0d);
+        border-color: rgba(255, 93, 80, 0.4);
+      }
+      #boomTitle {
+        font-size: 27px;
+        font-weight: 900;
+        letter-spacing: 3px;
+        color: var(--red);
+        margin: 0 0 12px;
+        text-shadow: 0 0 24px rgba(255, 93, 80, 0.6);
+      }
+      #boomText {
+        font-size: 15.5px;
+        line-height: 1.7;
+        margin: 0 0 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div id="daytag">周一 · 06:40</div>
+        <div id="comboTag" class="hidden">连爽 ×2</div>
+        <div id="ragetag">怒气 <b id="rage">0</b></div>
+        <button id="soundBtn" class="iconbtn" aria-label="声音">🔊</button>
+        <button id="resetBtn" class="iconbtn" aria-label="重新开始">↺</button>
+      </header>
+
+      <div id="meters">
+        <span class="mlabel">精神</span>
+        <div class="track"><div id="enbar"></div></div>
+        <span class="mnum" id="ennum">70</span>
+        <span class="mlabel">血压</span>
+        <div class="track"><div id="bpbar"></div></div>
+        <span class="mnum" id="bpnum">0</span>
+      </div>
+
+      <div id="questBar"><span class="ql">今日主线</span><span id="questText">—</span></div>
+
+      <main id="board">
+        <section id="eventCard">
+          <div id="metaRow">
+            <span id="timeTag">06:40</span><span id="slotTag">起床</span
+            ><span id="evEmoji">⏰</span>
+          </div>
+          <h2 id="evTitle">闹钟响了三次</h2>
+          <p id="evScene">你伸手按掉，又响，又按掉。</p>
+        </section>
+        <section id="options"></section>
+        <section id="result" class="hidden"></section>
+      </main>
+
+      <footer>
+        <div id="lastLine">周一早上六点四十。你还没完全醒。</div>
+        <button id="shopBtn">工具箱 · 让自己爽得更快</button>
+      </footer>
+    </div>
+
+    <div id="fx"></div>
+
+    <div id="boom" class="overlay hidden">
+      <div class="panel" id="boomPanel">
+        <h2 id="boomTitle">血 压 满 了</h2>
+        <p id="boomText"></p>
+        <div class="statrow"><span>怒气</span><span id="boomRage">+45</span></div>
+        <div class="statrow"><span>连爽</span><span id="boomCombo">+1</span></div>
+        <button id="boomBtn" class="wide">继续上班</button>
+      </div>
+    </div>
+
+    <div id="dayend" class="overlay hidden">
+      <div class="panel">
+        <div class="panelhead"><b id="deTitle">第 1 天 · 下班</b><span id="deDay">周一</span></div>
+        <div class="questbox">
+          <span class="qt">今天的主线</span>
+          <div class="qn" id="deQuest"></div>
+        </div>
+        <div id="deStats"></div>
+        <div class="gradebox">
+          <div class="g" id="deGrade">A</div>
+          <div class="gt" id="deQuote"></div>
+        </div>
+        <div class="statrow"><span>今日奖励</span><span id="deBonus">+0 怒气</span></div>
+        <button id="deBtn" class="wide">周二见</button>
+      </div>
+    </div>
+
+    <div id="weekend" class="overlay hidden">
+      <div class="panel">
+        <div class="panelhead"><b id="weTitle">第 1 周 · 结束</b><span id="weTag"></span></div>
+        <div id="weStats"></div>
+        <div class="gradebox">
+          <div class="g" id="weGrade">S</div>
+          <div class="gt" id="weQuote"></div>
+        </div>
+        <div class="statrow"><span>本周奖励</span><span id="weBonus">+0 怒气</span></div>
+        <button id="weBtn" class="wide">开始第 2 周</button>
+      </div>
+    </div>
+
+    <div id="shop" class="overlay hidden">
+      <div class="panel">
+        <div class="panelhead"><b>工具箱</b><span id="shopRage">怒气 0</span></div>
+        <div id="items"></div>
+        <p class="hint" id="statline"></p>
+        <p class="hint">每次选择都会自动存档。想从头再来，点右上角的 ↺。</p>
+        <button id="closeShop" class="wide">回去上班</button>
+      </div>
+    </div>
+
+    <div id="intro" class="overlay">
+      <div class="panel">
+        <h2>老师憋不住了</h2>
+        <p class="hint">
+          你是<b>林小满</b>，28
+          岁，教龄五年，语文老师，带两个班，还当着班主任。同事说你好看，学生说你是全校最漂亮的老师——这两句话你都听腻了。
+        </p>
+        <p class="hint">
+          工作日一天九个时间点：<b
+            >06:40 起床 → 07:10 早饭 → 07:40 上班路上 → 08:20 上午 → 12:10 午饭 → 14:10 下午 → 17:30
+            下班 → 19:00 晚饭 → 21:00 晚上</b
+          >。偶尔 18:00 还要加班。周末另有一套时间。
+        </p>
+        <p class="hint">
+          每天都有<b>一条主线</b>（公开课、监考、迎检、家长投诉、准时下班、逛街、看牙……），每周从 19
+          条主线里随机抽，主线中间会冒出各种事。
+        </p>
+        <p class="hint">
+          每件事给你几条路，<b>不告诉你哪条是哪条</b>，顺序也是随机的。选完你才知道对方怎么反应。
+        </p>
+        <p class="hint">
+          精神太低会拖累你，血压太高会自己炸。每天晚上发一个<b>当日评价</b>，每周日发一个<b>本周总结</b>。
+        </p>
+        <button id="startBtn" class="wide">开始这一天</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var $ = function (s) {
+          return document.querySelector(s);
+        };
+        var KEY = "teacher_vent_v4";
+
+        var DAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+        var PLAN_WORK = [
+          { t: "06:40", key: "morning", label: "起床", pool: "morning" },
+          { t: "07:10", key: "breakfast", label: "早饭", pool: "breakfast" },
+          { t: "07:40", key: "commute", label: "上班路上", pool: "commute" },
+          { t: "08:20", key: "school", label: "上午", pool: "school" },
+          { t: "12:10", key: "lunch", label: "午饭", pool: "lunch" },
+          { t: "14:10", key: "school2", label: "下午", pool: "school" },
+          { t: "17:30", key: "offwork", label: "下班", pool: "offwork" },
+          { t: "19:00", key: "dinner", label: "晚饭", pool: "dinner" },
+          { t: "21:00", key: "night", label: "晚上", pool: "night" },
+        ];
+        var PLAN_WEEKEND = [
+          { t: "09:00", key: "wmorning", label: "起床", pool: "wmorning" },
+          { t: "10:30", key: "breakfast", label: "早饭", pool: "breakfast" },
+          { t: "12:30", key: "lunch", label: "午饭", pool: "lunch" },
+          { t: "15:00", key: "out", label: "出门", pool: "out" },
+          { t: "18:30", key: "dinner", label: "晚饭", pool: "dinner" },
+          { t: "21:00", key: "night", label: "晚上", pool: "night" },
+        ];
+        var SCHOOL_WHO = { 学生: 1, 领导: 1, 学校: 1, 家长: 1, 同事: 1 };
+
+        var KIND = {
+          正常: { g: 8, d: 2, e: -4, combo: 0 },
+          骚: { g: 16, d: 5, e: 0, combo: 0 },
+          爽: { g: 28, d: 8, e: 4, combo: 1 },
+          疯: { g: 46, d: 14, e: 6, combo: 2 },
+        };
+        var BOOM_TEXTS = [
+          "你把桌上那一摞卷子全扫到了地上。整层楼安静了三秒。",
+          "你站起来，椅子向后滑了半米，停在门口。",
+          "你没有说话，只是把保温杯重重放在讲台上。水一滴没洒。",
+          "你笑了一声。那个笑声让办公室所有人都抬起了头。",
+          "你走到窗边，把窗户推开，深呼吸了一次。然后回来继续改作业。",
+          "你把红笔扔了出去。它很准地进了垃圾桶。",
+        ];
+
+        /* ================= 事件库（98 条校园与生活事件） ================= */
+        function E(who, emoji, title, scene) {
+          var opts = [];
+          for (var i = 4; i < arguments.length; i++) {
+            var o = arguments[i];
+            opts.push({ kind: o[0], label: o[1], res: o[2], react: o[3] });
+          }
+          return { who: who, emoji: emoji, title: title, scene: scene, opts: opts };
+        }
+
+        var EVENTS = [
+          /* ---------------- 学生 ---------------- */
+          E(
+            "学生",
+            "📱",
+            "上课玩手机",
+            "最后一排，手机横着放，短视频的声音还没关。",
+            [
+              "正常",
+              "敲敲桌子，把手机收了",
+              "他乖乖交了，还说了句对不起。",
+              "第二天他带来第二个手机，静音了。",
+            ],
+            [
+              "骚",
+              "你也掏出手机，坐他旁边一起看",
+              "他先慌了，把手机塞进书包。",
+              "他到现在都没想明白你什么意思。",
+            ],
+            ["爽", "把手机连上教室投影", "全班一起看了三十秒。", "他的脸比屏幕还亮，一句话没说。"],
+            [
+              "疯",
+              "把手机从窗户扔了出去",
+              "手机在楼下花坛里响了三声。",
+              "他家长来学校赔了手机，还写了检查。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "😴",
+            "第一排睡着了",
+            "口水已经流到卷子上，还带一点呼噜声。",
+            ["正常", "让他站起来听完这节课", "他扶着墙，站着睡着了。", "第二天他带了个颈枕来。"],
+            [
+              "骚",
+              "全班安静，给他录一段鼾声",
+              "录音在班里传了一圈。",
+              "他到现在都不知道是谁录的。",
+            ],
+            [
+              "爽",
+              "拉上窗帘，让他睡个够",
+              "这节课改自习，全班鼓掌。",
+              "他醒来以后很不好意思，主动擦了黑板。",
+            ],
+            [
+              "疯",
+              "把整瓶矿泉水浇在他头上",
+              "他跳起来，全班倒吸一口气。",
+              "他家长被叫来，当着全班念了检讨。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "💌",
+            "传纸条",
+            "纸条划过三道防线，稳稳落在讲台上。",
+            ["正常", "收走，放学再谈", "他点头，把纸条揉成一团。", "第二天纸条变成了手机消息。"],
+            [
+              "骚",
+              "当众念出来",
+              "念到“我觉得你像夏天”时，全班尖叫。",
+              "他自己先笑场，起哄得最欢。",
+            ],
+            ["爽", "你回一张纸条，飞回去", "上面写着“字太丑，重写”。", "他看了三遍，脸红了。"],
+            [
+              "疯",
+              "把纸条贴到后墙的“优秀作品”栏",
+              "下课围了一圈人，笑声不断。",
+              "他整整一周没敢抬头。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🚬",
+            "厕所有人抽烟",
+            "门反锁着，门缝里飘出一缕白烟。",
+            [
+              "正常",
+              "通知家长，写检查",
+              "检查八百字，全是他爸的笔迹。",
+              "一周后他在同一个隔间又被抓。",
+            ],
+            [
+              "骚",
+              "你站在门口，等他自己出来",
+              "他推门看见你，烟掉在地上烫了个洞。",
+              "他到现在都以为你是碰巧路过。",
+            ],
+            ["爽", "把烟收走：“这包归我了”", "他愣在原地，嘴张了半天。", "他从此见你就绕道走。"],
+            [
+              "疯",
+              "把他拎到德育处，当场做笔录",
+              "全校通报，记过一次。",
+              "他在升旗仪式上念了检查。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "📝",
+            "两份一模一样的作业",
+            "连错的地方都一样，包括那个错别字。",
+            [
+              "正常",
+              "两份都收，各扣分",
+              "他们互相瞪了一眼，谁也没说话。",
+              "第二天他们抄得更小心了。",
+            ],
+            [
+              "骚",
+              "让两人当场合抄一份，抄完讲一遍",
+              "讲到第三句，两人同时卡住。",
+              "他们从此不敢坐一起。",
+            ],
+            [
+              "爽",
+              "把两本作业本粘在一起",
+              "“既然这么有默契，就一起交吧。”",
+              "他们拆了半节课才分开。",
+            ],
+            [
+              "疯",
+              "把两份作业贴在教室门口示众",
+              "全班围观，笑声不断。",
+              "两个人当天就被家长领回去了。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🍜",
+            "教室吃泡面",
+            "汤在冒泡，香味已经飘到走廊尽头。",
+            [
+              "正常",
+              "让他收起来，下课再吃",
+              "他把汤倒进垃圾桶，也倒进窗台。",
+              "第二天他带了自热火锅。",
+            ],
+            [
+              "骚",
+              "你闻了闻：“给我也泡一碗”",
+              "你俩蹲在讲台后面吃。",
+              "主任推门进来，看见两个背影。",
+            ],
+            [
+              "爽",
+              "端上讲台，全班一人一口",
+              "这节课的主题变成“如何优雅地吃泡面”。",
+              "他默默把汤喝完了，还洗了碗。",
+            ],
+            ["疯", "把泡面端到窗边，倒进了花坛", "全班“哇”了一声。", "他被家长罚了一个月零花钱。"],
+          ),
+
+          E(
+            "学生",
+            "🥊",
+            "走廊上打起来了",
+            "两个人抱着在地上滚，围观的人围了三层。",
+            [
+              "正常",
+              "拉开，写检查，叫家长",
+              "两人握手了，眼神还在约架。",
+              "第二天他们又在楼梯口碰上了。",
+            ],
+            [
+              "骚",
+              "你搬把椅子坐下：“打完叫我。”",
+              "两人打了三分钟，自己停手了。",
+              "他们至今不知道你什么意思。",
+            ],
+            ["爽", "一人发一副拳击手套，戴上", "“真打，别留手。”", "他们戴上以后，谁也没敢动。"],
+            [
+              "疯",
+              "把两人拎到操场，当众握手十分钟",
+              "全校路过都看着。",
+              "两人在操场上站了一节课，家长被叫来各写两千字。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🗯️",
+            "当着全班顶嘴",
+            "“你讲得本来就没意思。”教室里瞬间安静。",
+            ["正常", "课后单独谈", "谈完他哭了，你也没赢。", "第二天他顶得更凶。"],
+            [
+              "骚",
+              "把他那句话写在黑板上，逐字分析",
+              "全班笑，他也不生气了。",
+              "他后来把这句话做成了自己的签名。",
+            ],
+            [
+              "爽",
+              "“你说得对，这节课你来上”",
+              "他上了十分钟，手心全是汗。",
+              "他说“老师还是你来吧”。",
+            ],
+            [
+              "疯",
+              "你当着全班把他的课桌搬到了走廊",
+              "他站在门口，脸涨得通红。",
+              "他家长第二天来学校，当面让他给你道歉。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🤒",
+            "装病要请假",
+            "捂着肚子，表情很到位，就是嘴角在笑。",
+            [
+              "正常",
+              "量体温，联系家长",
+              "体温 36.5，他说“我头晕”。",
+              "第二天他继续装，还带了热水袋。",
+            ],
+            [
+              "骚",
+              "“行，去医务室，我陪着”",
+              "走到医务室门口，他说“老师我好多了”。",
+              "他再也没用过这招。",
+            ],
+            ["爽", "“请假可以，先把今天的作业做完”", "他坐回去了。", "病，瞬间好了。"],
+            [
+              "疯",
+              "直接给家长打电话：“孩子病得厉害，来接吧。”",
+              "家长请假赶来，他站在校门口。",
+              "他回家挨了一顿，第二天六点半就到校了。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🎮",
+            "课桌底下打游戏",
+            "耳机只戴了一只，另一只在听你讲到哪。",
+            ["正常", "没收，期末再还", "他期末拿回去，发现存档还在。", "下学期他换了个掌机。"],
+            ["骚", "“带我一个”", "你输了。", "他说“老师你这操作像我们班主任”。"],
+            ["爽", "投到大屏，让他教全班玩", "这节课成了“电子竞技入门”。", "他自己不好意思了。"],
+            [
+              "疯",
+              "你把游戏机摔在讲台上",
+              "零件弹了一地。",
+              "他妈妈来学校赔了一台新的，还道了歉。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🏷️",
+            "给你起外号",
+            "外号已经传遍全年级，还配了表情包。",
+            ["正常", "严肃教育，讲尊重", "他道歉了，很诚恳。", "第二天外号传遍了全校。"],
+            [
+              "骚",
+              "你也给他起一个，写在作业本上",
+              "他笑得最响。",
+              "外号从此归他，还写进了班级群公告。",
+            ],
+            ["爽", "全校大会上，你自我介绍用那个外号", "台下掌声雷动。", "他站起来给你鞠了一躬。"],
+            [
+              "疯",
+              "让他当着全班把外号念一百遍",
+              "念到第三十遍，他哭了。",
+              "他家长来学校，说孩子不懂事，回去狠狠教育了。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🥤",
+            "你的水杯不见了",
+            "讲台上空了，杯垫还在。",
+            [
+              "正常",
+              "问一圈，没人承认",
+              "杯子第二天出现在讲台上，还是满的。",
+              "一周后杯子又不见了。",
+            ],
+            [
+              "骚",
+              "“那我以后用你们的杯子”",
+              "三秒内，杯子回到你桌上。",
+              "他们开始互相举报，很热闹。",
+            ],
+            ["爽", "把全班水杯摆成一排", "“谁藏的，自己认领。”", "他自己站起来了。"],
+            ["疯", "把全班的水杯全倒进了垃圾桶", "教室里安静得可怕。", "三个家长当晚在群里道歉。"],
+          ),
+
+          E(
+            "学生",
+            "📄",
+            "交了一张白卷",
+            "名字写得很工整，其他一个字没有。",
+            ["正常", "找他谈，问原因", "他说“反正我也听不懂”。", "下次他交了一张只写了名字的。"],
+            ["骚", "在白卷上画个笑脸，还给他", "他看了很久。", "下课他来找你问了一道题。"],
+            [
+              "爽",
+              "当众把白卷裱起来，挂教室后墙",
+              "“本学期最有勇气的一份卷子。”",
+              "他红着脸把它取下来，收进书包了。",
+            ],
+            [
+              "疯",
+              "你当着他的面把白卷撕了",
+              "纸屑落了一地。",
+              "他家长被请来，当场让他重做了一遍。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🔥",
+            "教室里冒烟了",
+            "窗帘被点着了，火不大，烟很大。",
+            [
+              "正常",
+              "灭火，追责，写检查",
+              "三个人一起写，笔迹一模一样。",
+              "一周后垃圾桶又冒烟了。",
+            ],
+            [
+              "骚",
+              "你拿灭火器，现场上了一节消防课",
+              "他们记得比谁都牢。",
+              "从此班里没人敢碰打火机。",
+            ],
+            [
+              "爽",
+              "灭了火：“这节课改消防演练”",
+              "全校都听见了你们班的欢呼。",
+              "他主动举手当了班级安全员。",
+            ],
+            [
+              "疯",
+              "让三个人在走廊给全班演示灭火器",
+              "喷了满墙的白粉。",
+              "家长来学校，说“老师做得对”，三人被罚打扫一个月。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "🗣️",
+            "上课学你说话",
+            "你讲一句，他在下面学一句，学得还挺像。",
+            ["正常", "课后提醒一句", "他点头，说知道了。", "第二天他学得更像了。"],
+            ["骚", "你也学他说话，学得比他像", "全班笑到拍桌子。", "他从此闭嘴，但眼神不服。"],
+            ["爽", "你让他上台当五分钟老师", "他学到一半自己笑场。", "他说“原来这么难”。"],
+            [
+              "疯",
+              "把他的椅子搬到讲台边，坐一节课",
+              "他坐得笔直，一动不敢动。",
+              "家长来问，你说“让他体验一下”，他没敢反驳。",
+            ],
+          ),
+
+          E(
+            "学生",
+            "👀",
+            "考试传答案",
+            "橡皮上写满了小字，还画了箭头。",
+            ["正常", "收卷，记零分", "他低着头，没说话。", "下次他改成传纸条了。"],
+            ["骚", "你把答案写成选择题给他", "他抄完发现全是错的。", "他到现在还在怀疑人生。"],
+            [
+              "爽",
+              "当众念出他的答案",
+              "“这题选 C，跟旁边那位一模一样。”",
+              "全班笑，他把脸埋进胳膊里。",
+            ],
+            ["疯", "两人的卷子当众撕了，记作弊", "年级通报。", "两人家长来学校，孩子回家挨了打。"],
+          ),
+
+          /* ---------------- 家长 ---------------- */
+          E(
+            "家长",
+            "📞",
+            "晚上十一点来电",
+            "电话那头很吵，他在饭局上。",
+            [
+              "正常",
+              "接起来，耐心听",
+              "挂了电话，凌晨一点。",
+              "第二天他又打来了，说还有几句没说完。",
+            ],
+            ["骚", "“您孩子就在旁边，您跟他说”", "家长沉默三秒，挂了。", "他第二天提都没提这事。"],
+            [
+              "爽",
+              "关机，第二天回“昨晚手机没电”",
+              "家长反而先跟你道了歉。",
+              "他改成发微信，一条六十秒。",
+            ],
+            [
+              "疯",
+              "凌晨一点回拨过去，讲了四十分钟",
+              "他在那头一直打哈欠。",
+              "他再也没在十一点后打过电话。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "💬",
+            "家长群里 @ 你",
+            "“老师，我家孩子回来说你针对他。”",
+            ["正常", "群里逐条回复", "你写了三百字，没人看。", "第二天他又@你一次。"],
+            [
+              "骚",
+              "发一份全班成绩分析表到群里",
+              "群里安静了，有人说“老师辛苦了”。",
+              "他没再说话，但私下找了别的家长。",
+            ],
+            [
+              "爽",
+              "把群公告改成“仅发布通知，不讨论”",
+              "一分钟后有人私聊你“早该这样”。",
+              "他在群里阴阳了一句，被你撤回了。",
+            ],
+            ["疯", "在群里@他，逐条反问", "他退了群。", "第二天他又加回来，发了条长道歉。"],
+          ),
+
+          E(
+            "家长",
+            "🪑",
+            "要求换座位",
+            "“我孩子坐后面看不清。”",
+            ["正常", "解释座位轮换规则", "他说“我孩子近视”。", "第二周他带着医院证明来了。"],
+            ["骚", "“可以，全班轮换，下周就轮到他”", "他说“那算了”。", "他再没提过这事。"],
+            [
+              "爽",
+              "打印座位表：“您来排，排完我发群里”",
+              "他愣了半天。",
+              "他笑着说“还是老师专业”，把表还给你了。",
+            ],
+            [
+              "疯",
+              "当场把座位表重排，把他孩子排到最后一排角落",
+              "他脸都白了。",
+              "他去找了校长，被校长说了一顿。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "📚",
+            "投诉作业太多",
+            "“孩子写到十一点，你们老师怎么想的。”",
+            ["正常", "解释作业量符合规定", "他把规定截图发到了群里。", "第二天他投诉到了教育局。"],
+            [
+              "骚",
+              "“好，您孩子以后可以免做”",
+              "第二天他来找你：“还是做吧。”",
+              "他再没提过作业的事。",
+            ],
+            [
+              "爽",
+              "全班作业减半，成绩掉了算家长的",
+              "群里瞬间没人说话。",
+              "他自己在群里说“还是恢复吧”。",
+            ],
+            [
+              "疯",
+              "把他孩子单独叫来，当面把作业本还给他",
+              "“以后你不用写了。”",
+              "家长当晚在群里道歉，说孩子成绩不能掉。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "✏️",
+            "要求改分数",
+            "“就加两分，至于吗？”",
+            ["正常", "说明评分标准", "他说“你这老师怎么这么死板”。", "他去找了年级组长。"],
+            ["骚", "“可以，错的题先重做一遍”", "他再也没提。", "他孩子倒是把题做了。"],
+            [
+              "爽",
+              "把卷子复印一份贴在家校联系本上",
+              "“这是原卷，您自己改。”",
+              "他看了半天，一个字没说。",
+            ],
+            [
+              "疯",
+              "在办公室当众摊开卷子，逐题讲给他听",
+              "他站了二十分钟。",
+              "他走的时候说了句“老师你辛苦了”。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🎒",
+            "孩子忘带作业，怪你",
+            "“老师你也不提醒一下？”",
+            ["正常", "解释，提醒下次带", "他说“老师你也有责任”。", "第二天他又忘了。"],
+            ["骚", "“我帮他记着，明天我送过去”", "他不好意思了。", "他再没让孩子忘过。"],
+            ["爽", "“他 14 岁，我教龄五年，谁该记着？”", "群里安静了一整天。", "他私聊你道了歉。"],
+            [
+              "疯",
+              "当着他的面给全班家长发通知：“作业请家长签字”",
+              "他脸涨得通红。",
+              "他第二天签了字，字很用力。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🕐",
+            "要求每天单独辅导",
+            "“就半小时，你反正也闲着。”",
+            ["正常", "说课后可以答疑", "他问“那能不能每天”。", "他开始每天在教室门口等你。"],
+            ["骚", "“可以，按课时算，一小时两百”", "他说“老师你怎么这样”。", "他再也没提过。"],
+            ["爽", "“行，我把全班家长拉个群，一起排”", "他退了群。", "他私聊你“老师我错了”。"],
+            [
+              "疯",
+              "“好啊，从今天开始每天放学留他半小时。”",
+              "他高兴了三天。",
+              "第四天他孩子哭了，他自己说算了。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🎁",
+            "塞给你一张购物卡",
+            "“一点心意，孩子就拜托你了。”",
+            ["正常", "婉拒，说明纪律", "他把卡塞进了作业本里。", "第二天他又送来一箱水果。"],
+            ["骚", "“那我收下，捐给班级图书角”", "他脸都绿了，还得笑着说好。", "他再没送过东西。"],
+            ["爽", "当场交给年级组长，登记在册", "他被约谈。", "他在群里说“是我不懂规矩”。"],
+            [
+              "疯",
+              "把卡当着他的面扔进垃圾桶",
+              "办公室所有人都看见了。",
+              "他站了半分钟，说了句对不起。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "📢",
+            "“你再这样我找校长”",
+            "声音很大，走廊上有人探头。",
+            ["正常", "“您随时可以去”", "他真去了。", "校长打电话让你“多担待”。"],
+            ["骚", "“我带您去，正好我也想说几句”", "他不去了。", "他在群里说“老师挺好”。"],
+            [
+              "爽",
+              "你先把校长请来了，当着家长的面",
+              "校长说：“这位家长，我们谈谈。”",
+              "他出来的时候脸是白的。",
+            ],
+            [
+              "疯",
+              "当面给校长打电话，还开了免提",
+              "全办公室都在听。",
+              "他在电话里被校长说了一顿。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🗣️",
+            "家长会上甩锅",
+            "“孩子成绩差，是老师没教好。”",
+            ["正常", "认真记录，会后单独沟通", "会后没人留下。", "第二天他在群里又发了一遍。"],
+            ["骚", "“觉得是老师问题的，请举手”", "没人举手。", "他左右看了看，也把手放下了。"],
+            [
+              "爽",
+              "把全班成绩单投出来，逐科对比",
+              "“孩子在家什么样，成绩写着呢。”",
+              "他低头玩手机。",
+            ],
+            [
+              "疯",
+              "点名请他上台讲两句",
+              "他站了三分钟，一句没说出来。",
+              "会后他给你发了条很长的道歉。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🎙️",
+            "六十秒语音矩阵",
+            "连发十七条，每条五十九秒。",
+            ["正常", "一条条听", "听完一小时，全是“老师我说句心里话”。", "第二天他又发了二十条。"],
+            [
+              "骚",
+              "回一条六十秒语音，内容是课文朗读",
+              "他再没发过长语音。",
+              "他说“老师你声音真好听”。",
+            ],
+            ["爽", "转成文字，做成“家长语录”发群里", "群里笑成一片。", "他退了群又加回来。"],
+            ["疯", "把语音在家长会上公放了一遍", "全场安静。", "他坐在最后一排，头都没抬过。"],
+          ),
+
+          E(
+            "家长",
+            "🏅",
+            "要求给孩子当班干部",
+            "“我孩子能力很强的。”",
+            ["正常", "解释班干部是竞选产生的", "他说“那我孩子不参加了”。", "第二天他要求换班。"],
+            ["骚", "“可以，先让孩子写一份竞选稿”", "他孩子写了三行。", "竞选那天他孩子弃权了。"],
+            ["爽", "让全班投票", "他孩子得了两票。", "他再没提过这件事。"],
+            [
+              "疯",
+              "当场把班干部名单重排，把他孩子放在最后一个",
+              "“卫生委员，负责扫厕所。”",
+              "他家长第二天来学校，说孩子不想当了。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "🚪",
+            "家长会不来，事后怪你",
+            "“这么重要的事你怎么不通知我？”",
+            ["正常", "把材料发给他", "他说“这么点事还发群里”。", "下次他还是不来。"],
+            ["骚", "“没事，我把重点录了音”", "他问“能不能发我”。", "他听了三遍。"],
+            [
+              "爽",
+              "群里@全体：“昨天没来的，请私聊我补课”",
+              "他第一个私聊你。",
+              "他补了两个小时，笔记记满一页。",
+            ],
+            [
+              "疯",
+              "把他空着的座位拍下来发群里",
+              "“这个位置一直给他留着。”",
+              "他第二天专门来学校道歉。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "📷",
+            "要求每天发孩子照片",
+            "“别的老师都发。”",
+            ["正常", "解释不方便", "他说“别的老师都发”。", "他天天在群里问。"],
+            ["骚", "发一张全班合照", "他说“我孩子在后排看不清”。", "你又发了一张特写，是糊的。"],
+            [
+              "爽",
+              "“可以，每天一张，41 个孩子轮流发”",
+              "他不说话了。",
+              "其他家长在群里说“别折腾老师了”。",
+            ],
+            ["疯", "把他孩子的照片打印出来贴在教室后墙", "“以后每天更新。”", "他再没提过一个字。"],
+          ),
+
+          E(
+            "家长",
+            "💸",
+            "质疑班费",
+            "“这钱到底花哪了？”",
+            ["正常", "把明细发群里", "他挑出三条问。", "你解释了半小时。"],
+            ["骚", "“收支明细在教室后墙，欢迎随时查”", "他去看了一眼。", "他再没说话。"],
+            ["爽", "把每一笔列成表，附上发票照片", "群里有人开始@他。", "他默默退了群。"],
+            [
+              "疯",
+              "在家长会上把账本摊开，逐页翻",
+              "“谁有疑问，现在提。”",
+              "他站起来说了句“是我误会了”。",
+            ],
+          ),
+
+          E(
+            "家长",
+            "👔",
+            "投诉你穿得太随意",
+            "“老师要注意形象。”",
+            ["正常", "解释学校没有硬性规定", "他说“老师要注意形象”。", "第二天他又说你裙子太短。"],
+            ["骚", "“那我明天穿校服”", "你真穿了。", "他反倒不好意思了。"],
+            ["爽", "在群里发一张自己穿正装的照片", "“这样够正式吗？”", "群里一片夸，他没接话。"],
+            [
+              "疯",
+              "第二天穿运动服上课，还戴了顶帽子",
+              "学生说“老师你今天真帅”。",
+              "他再没说一个字。",
+            ],
+          ),
+
+          /* ---------------- 领导 ---------------- */
+          E(
+            "领导",
+            "📅",
+            "临时通知公开课",
+            "“明天上午，你来上一节，领导来听。”",
+            ["正常", "连夜备课做课件", "讲完评委说“再打磨打磨”。", "下周又安排了一节，还是你。"],
+            [
+              "骚",
+              "上成班会课：《如何面对突然的安排》",
+              "评委表情很复杂，学生很投入。",
+              "评委听完没评，只说了句“有意思”。",
+            ],
+            [
+              "爽",
+              "“这节课我上自习，请各位领导观摩自习”",
+              "校长笑了，评委也笑了。",
+              "这节课被评为“创新示范课”。",
+            ],
+            [
+              "疯",
+              "当众问：“提前一天通知，是考我还是考学生？”",
+              "会议室安静了。",
+              "主任被校长叫去谈了一次话。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🗂️",
+            "迎检材料七大盒",
+            "“明天检查，材料要齐。”",
+            ["正常", "加班整理到七盒", "检查团看了三分钟。", "下一次检查要九盒。"],
+            ["骚", "每盒里放一张纸：“详见电子版”", "检查团居然说“环保”。", "他们真去看了电子版。"],
+            [
+              "爽",
+              "三年材料做成一页 A4 摘要",
+              "检查团说“这才是水平”。",
+              "这份摘要被当成模板发给了全校。",
+            ],
+            [
+              "疯",
+              "把七盒材料当众倒在地上，重新按年份排",
+              "满地都是纸，你蹲着排了两个小时。",
+              "检查组组长当场表扬，负责的老师被批了一顿。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "📄",
+            "写年度总结",
+            "“三千字，明天交，要有亮点。”",
+            ["正常", "三千字，四平八稳", "领导说“再改改”。", "改到第五版，用了第一版。"],
+            ["骚", "交一页，四个大字：“都挺好”", "领导看了半天。", "他居然签了字。"],
+            [
+              "爽",
+              "用《出师表》的格式写",
+              "领导没看懂，但觉得很高级。",
+              "这份总结被贴在办公室墙上。",
+            ],
+            [
+              "疯",
+              "当众念了一遍自己的总结，念到第三页停了",
+              "“剩下的都是废话。”",
+              "写材料的任务从此绕开了你。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🧹",
+            "创城扫街",
+            "“这周末，全体教师上街捡烟头。”",
+            ["正常", "拿钳子捡一下午", "捡完第二天又有了。", "下周继续安排。"],
+            [
+              "骚",
+              "带学生做一节“垃圾分类公开课”",
+              "家长点赞，街道办来拍照。",
+              "你的班成了示范班。",
+            ],
+            [
+              "爽",
+              "在路口站定，给路人讲了一节文明课",
+              "街道办把你评成“先进”。",
+              "其他老师问你秘诀，你说“站着别捡”。",
+            ],
+            [
+              "疯",
+              "把整条街的烟头捡完，装了一袋放在校长桌上",
+              "“这是这周的成果。”",
+              "校长脸都黑了，创城任务改成了别的组。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "📚",
+            "周末培训",
+            "“周六全天，不许请假。”",
+            ["正常", "全程记笔记", "培训结束，笔记再没打开过。", "下个月还有一场。"],
+            ["骚", "在下面批作业", "被点名，你站起来讲了个真实案例。", "全场鼓掌，讲师请你上台。"],
+            [
+              "爽",
+              "举手问：“这个能给课时费吗？”",
+              "全场安静。",
+              "主持人说“这个问题很好”，然后没回答。",
+            ],
+            [
+              "疯",
+              "培训中途站起来走了，说“我班孩子没人管”",
+              "门在身后关上。",
+              "讲师在群里点名批评，被校长压了下来。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "⏰",
+            "放学后开会",
+            "“就十分钟。”（已经过了四十分钟）",
+            ["正常", "准时到，认真听", "会开到七点半。", "明天同一时间，还有会。"],
+            [
+              "骚",
+              "在会上改完了两个班的卷子",
+              "领导说“这位老师很专注”。",
+              "他把会议纪要也交给了你。",
+            ],
+            ["爽", "“领导，我班还有五十个孩子等我”", "你提前走了。", "第二天，没人提这件事。"],
+            [
+              "疯",
+              "当场把手表放在桌上，开始计时",
+              "全场都看见了。",
+              "会议提前二十分钟结束，主持人被校长说了。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "📊",
+            "填不完的表格",
+            "同一组数据，填第五个系统。",
+            ["正常", "一项项填，填到深夜", "系统提示“数据格式错误”。", "第二天又要重填。"],
+            ["骚", "全部填“见附件”", "居然通过了。", "后来全校都学会了这一招。"],
+            [
+              "爽",
+              "把表格改成一页，附一句“重复数据已合并”",
+              "上级回：“这个思路好。”",
+              "你被拉进了减负小组。",
+            ],
+            [
+              "疯",
+              "把所有表格打印出来，摞在主任桌上",
+              "“这些数据都在一个 Excel 里。”",
+              "主任沉默了很久，然后让你做了个模板。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "📱",
+            "让你写公众号推文",
+            "“写个有温度的，明天发。”",
+            ["正常", "憋一下午，八百字", "阅读量 42。", "下周再写一篇，还是 42。"],
+            [
+              "骚",
+              "写《我们班那个天天迟到的孩子，今天第一个到》",
+              "阅读量破万。",
+              "校长转发了，还问是谁写的。",
+            ],
+            [
+              "爽",
+              "写《一线教师的十句真心话》，不署名",
+              "全网转发。",
+              "领导在找你，问是不是你写的。",
+            ],
+            [
+              "疯",
+              "把办公室的真实日常拍下来发了出去",
+              "评论区炸了。",
+              "宣传主任被叫去谈话，公众号暂停更新一周。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🎥",
+            "拍宣传视频",
+            "“配合一下，笑一个。”",
+            ["正常", "配合站位，笑", "拍了二十遍，最后用了第一遍。", "下学期还要拍。"],
+            ["骚", "提议拍“老师的真实一天”", "拍完导演说“太真实了，不能用”。", "素材被删了。"],
+            [
+              "爽",
+              "举着手机在办公室直播了一小时",
+              "家长刷礼物，你在镜头前改作业。",
+              "学校紧急叫停了直播。",
+            ],
+            [
+              "疯",
+              "把镜头对准堆成山的材料，一言不发",
+              "拍了三分钟。",
+              "宣传片换了个导演，材料也少了一半。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🙋",
+            "临时让你代课",
+            "“三班老师请假，你去顶上。”",
+            ["正常", "拿着教案去", "你上成了自己班的进度。", "第二天又让你去。"],
+            [
+              "骚",
+              "“今天这节，我们聊聊天”",
+              "学生说这是本学期最好的一节课。",
+              "三班老师回来时，学生有点失望。",
+            ],
+            [
+              "爽",
+              "让全班给你讲他们班的笑话",
+              "你笑得最响，隔壁班来敲门。",
+              "这节课被写进了他们的周记。",
+            ],
+            ["疯", "“我上可以，但我的课谁上？”", "办公室安静了。", "代课安排改成了轮流。"],
+          ),
+
+          E(
+            "领导",
+            "📝",
+            "周末监考",
+            "“两小时，不能看手机。”",
+            ["正常", "站两小时，一言不发", "腿肿了。", "下周末还有一场。"],
+            [
+              "骚",
+              "在讲台上默写了一遍古诗",
+              "学生以为你在监考，其实你在备课。",
+              "有人偷偷拍了下来。",
+            ],
+            [
+              "爽",
+              "把椅子搬到走廊，晒着太阳监考",
+              "巡考路过，说“这个位置好”。",
+              "后来有三个老师学你。",
+            ],
+            [
+              "疯",
+              "把监考表拍在桌上：“我不是监考机器。”",
+              "巡考愣住。",
+              "你被换了下来，另一个老师顶上了。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🌊",
+            "防溺水巡河",
+            "“暑假每周两次，拍照留痕。”",
+            ["正常", "顶着太阳巡两小时，拍照", "照片交上去，没人看。", "下周继续。"],
+            ["骚", "拍了一张河的照片，配文“水很安静”", "居然通过了。", "这条河成了你的固定素材。"],
+            [
+              "爽",
+              "拉上几个学生家长一起巡，还做了块警示牌",
+              "村里人开始主动劝孩子。",
+              "镇里把你的做法写进了简报。",
+            ],
+            [
+              "疯",
+              "把巡河照片做成一本册子，寄给了教育局",
+              "附了一句“建议装护栏”。",
+              "护栏第二个月就装上了，巡河任务取消。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "📲",
+            "八个 APP 打卡",
+            "每个都要截图，每个都要留痕。",
+            [
+              "正常",
+              "挨个点，点完忘了最后一个",
+              "群里通报：还有三位老师未完成。",
+              "明天还有六个。",
+            ],
+            [
+              "骚",
+              "把图标排成一排，设八个闹钟",
+              "闹钟响的时候你正在上课。",
+              "全班都听见了，笑成一片。",
+            ],
+            [
+              "爽",
+              "做了一份《打卡任务合集》发全组",
+              "组长说“以后就按这个来”。",
+              "你成了打卡顾问。",
+            ],
+            [
+              "疯",
+              "把所有 APP 卸载，截图了一张空桌面",
+              "“打完了。”",
+              "信息员来找你，最后是主任自己打完了全组的卡。",
+            ],
+          ),
+
+          E(
+            "领导",
+            "🚪",
+            "推门听课",
+            "门一开，三个人搬着椅子坐到了后排。",
+            ["正常", "紧张，讲得磕巴", "查课记录写“教态自然”。", "下周他们又来了。"],
+            ["骚", "请他们坐下听完整节", "听完说“这节我记下了”。", "他们成了你的常客。"],
+            [
+              "爽",
+              "“来得正好，帮我评评这节课”",
+              "他们真评了，还提了三条。",
+              "评课记录写了满满两页。",
+            ],
+            [
+              "疯",
+              "把教案递过去：“您来上，我听听。”",
+              "后排安静了。",
+              "那节课他们听了一半就走了。",
+            ],
+          ),
+
+          /* ---------------- 加班 ---------------- */
+          E(
+            "加班",
+            "🌙",
+            "改卷到凌晨",
+            "还有一百二十份，红笔快没水了。",
+            [
+              "正常",
+              "一杯咖啡，改到两点",
+              "第二天上课，你讲了三次同一道题。",
+              "下周还有两场考试。",
+            ],
+            ["骚", "只改选择题，大题写“酌情”", "家长居然没发现。", "你自己心虚了一学期。"],
+            [
+              "爽",
+              "带回家，让全家人一起改",
+              "改到十一点，还开了个总结会。",
+              "你妈说“这活儿比上班累”。",
+            ],
+            [
+              "疯",
+              "在办公室把最后一百二十份全撕了",
+              "纸片堆了一地。",
+              "第二天教务处调了三个老师帮你改。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "🕐",
+            "备课到一点",
+            "明天那节课，你已经想不出新花样了。",
+            ["正常", "教案写了六页", "上课只用了两页。", "下节课继续熬到一点。"],
+            [
+              "骚",
+              "决定明天就用课本，讲哪算哪",
+              "那节课出奇地顺。",
+              "你开始怀疑备课到底有没有用。",
+            ],
+            [
+              "爽",
+              "把备课时间用来睡觉",
+              "第二天精神很好，学生说“老师今天不一样”。",
+              "你开始每周给自己留一晚。",
+            ],
+            [
+              "疯",
+              "把六页教案扔进碎纸机，第二天只带了一支粉笔",
+              "那节课讲得比哪次都好。",
+              "教研组长听说后，让你做了一次分享。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "🕘",
+            "家长会开到九点",
+            "最后一个家长还在问“我家孩子怎么样”。",
+            ["正常", "一个个聊，最后一个走", "走出校门，路灯都困了。", "下次家长会还是这样。"],
+            ["骚", "三点半讲完，剩下时间让家长自己聊", "他们聊得比你还投入。", "你提前回了家。"],
+            ["爽", "放了一段学生上课的视频", "全场安静，有人开始哭。", "视频被传到了年级群。"],
+            [
+              "疯",
+              "九点整站起来关灯：“学校要锁门了。”",
+              "家长们慌慌张张收拾东西。",
+              "第二天没人投诉，反而都提前来了。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "⏰",
+            "早读 6:30 到校",
+            "天还没亮，门卫在打哈欠。",
+            ["正常", "五点五十起床，六点二十到", "门卫说“老师你又最早”。", "每天都这样。"],
+            ["骚", "带一锅粥到教室", "全班早读变成了早餐会。", "第二天有学生自带咸菜。"],
+            [
+              "爽",
+              "黑板写：“今天早读取消，睡觉”",
+              "那天没人睡，都在看你。",
+              "校长路过，看了一眼，没说话。",
+            ],
+            [
+              "疯",
+              "六点四十才到，全班站着等你",
+              "你慢慢走进教室，把门带上。",
+              "那天之后，早读时间推迟了十五分钟。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "🛡️",
+            "值班到十点",
+            "整栋楼只剩你和保安。",
+            ["正常", "一圈圈转，签到", "转完腿软。", "明天还是你值。"],
+            [
+              "骚",
+              "搬把椅子坐在操场中间",
+              "学生说“老师你像保安”，你说“我是”。",
+              "这句话在班里传了很久。",
+            ],
+            [
+              "爽",
+              "把值班室改成临时自习室，给住宿生讲题",
+              "家长在群里刷了一排谢谢。",
+              "住宿生开始主动来问问题。",
+            ],
+            [
+              "疯",
+              "把值班表拍下来发到教师群：“为什么总是我们几个？”",
+              "群里没人说话，但排班改了。",
+              "值周领导私下找你聊了一次。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "🏖️",
+            "寒暑假培训",
+            "假期第三天，你在会议室。",
+            ["正常", "认真听，写心得", "心得交上去，没人看。", "下一个假期继续。"],
+            ["骚", "在培训群发了一份“笔记共享”", "全组都感谢你。", "你成了群里的红人。"],
+            [
+              "爽",
+              "最后一天上台，讲了二十分钟真实课堂",
+              "台下有人记了满满两页。",
+              "下学期你被安排做了两次分享。",
+            ],
+            [
+              "疯",
+              "在培训反馈表上写：“建议取消这类培训”",
+              "交上去的时候手有点抖。",
+              "下学期培训改成了线上，还真的短了一半。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "📑",
+            "论文和课题",
+            "截止日期是下周一。",
+            ["正常", "熬夜查文献，凑八千字", "查重率 3%，没人读。", "明年还得再写一篇。"],
+            [
+              "骚",
+              "写《一个班主任的十次崩溃》",
+              "编辑说“太真实了，我们要了”。",
+              "稿费买了三箱咖啡。",
+            ],
+            ["爽", "把班里三年的案例整理成册", "居然评上了市级课题。", "学校给你配了个助手。"],
+            ["疯", "把论文打印出来垫在桌脚", "“它终于有用了。”", "同事笑了半年，你的桌子很稳。"],
+          ),
+
+          E(
+            "加班",
+            "📤",
+            "一夜之间要材料",
+            "“明早八点前，发我邮箱。”",
+            ["正常", "通宵整理，早上准时交", "领导说“辛苦了”，然后没了。", "下周又要一份。"],
+            ["骚", "做成一页思维导图", "领导说“这个清楚”。", "他拿去当成了自己的成果。"],
+            [
+              "爽",
+              "回：“材料昨天就准备好了。”",
+              "（其实没有）然后花一小时补完。",
+              "领导夸你有前瞻性。",
+            ],
+            [
+              "疯",
+              "在群里回：“这么急，是不是又忘了？”",
+              "群里安静了十分钟。",
+              "从此再没人半夜找你要材料。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "📅",
+            "教研会开到六点",
+            "议题第三个，已经五点半了。",
+            ["正常", "坐着听，记笔记", "会后你忘了会上说了什么。", "下周同一时间。"],
+            ["骚", "提一个真问题", "全场讨论了四十分钟。", "会开得更晚了，但没人怪你。"],
+            ["爽", "“这个会我建议发纪要，不用开”", "组长愣了三秒。", "他说“散会”。"],
+            [
+              "疯",
+              "把笔记本合上，站起来：“我孩子在学校门口等我。”",
+              "你走了出去。",
+              "第二天会上多了条规矩：不超过一小时。",
+            ],
+          ),
+
+          E(
+            "加班",
+            "🎭",
+            "活动排练到七点",
+            "孩子们还在走位，你已经站了三个小时。",
+            ["正常", "陪着排练，买水", "演出很成功，谢幕时没人提你。", "下次活动还是你负责。"],
+            ["骚", "上台客串了一个角色", "学生说“老师你抢戏”。", "节目单上加了你的名字。"],
+            ["爽", "把排练改成“谁想上谁上”", "结果报名的人排到了走廊。", "节目反而更好看了。"],
+            [
+              "疯",
+              "当场宣布：“今天不排了，回家。”",
+              "孩子们愣了两秒，然后欢呼。",
+              "演出那天，他们自己排的，比你在时还好。",
+            ],
+          ),
+
+          /* ---------------- 同事 ---------------- */
+          E(
+            "同事",
+            "🏷️",
+            "职称评定",
+            "名额只有一个，材料要交十二项。",
+            ["正常", "认真准备，交齐十二项", "你没评上。", "明年还是这十二项。"],
+            ["骚", "把材料给全组传阅", "有人说“你这材料比评上的还厚”。", "评上的那位开始躲着你。"],
+            [
+              "爽",
+              "“我今年不评了，把机会让给年轻人”",
+              "全场鼓掌，校长记住了你。",
+              "第二年名额直接给了你。",
+            ],
+            [
+              "疯",
+              "在评审会上把十二项材料一项项念完，念了四十分钟",
+              "没人打断你。",
+              "评审组当场改了评分标准。",
+            ],
+          ),
+
+          E(
+            "同事",
+            "🏆",
+            "评优名额被占",
+            "名单出来，没有你。",
+            ["正常", "忍了，明年再说", "明年还是这样。", "后年也一样。"],
+            [
+              "骚",
+              "把三年成绩单打印出来放在桌上",
+              "没人说话，但名额改了。",
+              "你成了办公室的话题。",
+            ],
+            ["爽", "“这个优秀我不要了，我推荐 X 老师”", "X 老师哭了。", "你成了真正的赢家。"],
+            ["疯", "当着全组的面把名单撕了", "“重新评。”", "名单重评了，占名额的那位没再出现。"],
+          ),
+
+          E(
+            "同事",
+            "🤝",
+            "同事把活甩给你",
+            "“你年轻，你多担待。”",
+            ["正常", "接了，做完", "下次还找你。", "再下次，活直接放你桌上了。"],
+            ["骚", "“行，那我们一起做”", "他再也没甩过。", "他开始躲着你走。"],
+            ["爽", "“我接可以，但你得在群里说一句”", "群里安静了三秒。", "他说了，还加了句谢谢。"],
+            [
+              "疯",
+              "把活放回他桌上：“这不归我。”",
+              "办公室都听见了。",
+              "主任重新分了工，他没再说话。",
+            ],
+          ),
+
+          E(
+            "同事",
+            "📊",
+            "绩效排名公示",
+            "你的名字在倒数第三。",
+            ["正常", "看排名，反思", "反思完还是倒数。", "下学期继续反思。"],
+            [
+              "骚",
+              "把排名表贴在办公桌上",
+              "有人问为什么，你说“激励自己”。",
+              "你成了办公室的传说。",
+            ],
+            [
+              "爽",
+              "把排名表折成纸飞机，飞进垃圾桶",
+              "纸飞机稳稳进了桶。",
+              "办公室响起掌声，有人吹了声口哨。",
+            ],
+            [
+              "疯",
+              "在教研会上把排名表逐行念出来，念到自己的名字",
+              "“我倒数第三，谁比我低？”",
+              "没人说话。那年的绩效算法改了。",
+            ],
+          ),
+
+          E(
+            "同事",
+            "🍵",
+            "老教师让你多担待",
+            "“年轻人，多吃点苦。”",
+            ["正常", "你担待了", "担待了三年。", "他退休前的活都归你了。"],
+            ["骚", "“行，那您帮我代两节课”", "他笑着说“你这孩子”。", "他再没让你担待过。"],
+            ["爽", "“担待可以，但得算课时”", "他愣住，然后说“应该的”。", "你拿到了应得的那部分。"],
+            [
+              "疯",
+              "“您教了三十年，这活您比我熟”",
+              "办公室安静了。",
+              "活回到了他手上，他嘟囔了一下午。",
+            ],
+          ),
+
+          E(
+            "同事",
+            "🔍",
+            "教务处推门查课",
+            "门开了，三个人站在后面。",
+            ["正常", "紧张，讲得磕巴", "查课记录写“教态自然”。", "下周他们又来了。"],
+            ["骚", "请他们坐下听完整节", "听完说“这节我记下了”。", "他们开始经常来。"],
+            [
+              "爽",
+              "“来得正好，帮我评评这节课”",
+              "他们真评了，还提了三条。",
+              "评课记录写了满满两页。",
+            ],
+            [
+              "疯",
+              "把教案递过去：“您来上，我听听。”",
+              "后排安静了。",
+              "那节课他们听了一半就走了。",
+            ],
+          ),
+
+          E(
+            "同事",
+            "📁",
+            "隔壁班来借课件",
+            "“就用一下，讲完还你。”",
+            [
+              "正常",
+              "给了，还补了两页备注",
+              "三天后你在他班上看到了同一份课件。",
+              "他又来借第二次。",
+            ],
+            ["骚", "“一起用，那节课我来上”", "他愣了两秒。", "他把课件还给你了。"],
+            [
+              "爽",
+              "把课件发到全组群，署名自己",
+              "群里刷了一排“感谢 X 老师”。",
+              "他也在里面，点了个赞。",
+            ],
+            ["疯", "当着他的面把课件删了", "“我也要用。”", "他去找了别人借，那人也没给。"],
+          ),
+
+          E(
+            "同事",
+            "🔊",
+            "办公室有人外放短视频",
+            "一条接一条，声音不大不小，刚好让你改不下去。",
+            ["正常", "忍到改完", "你改完了，也忘了刚才写的评语是什么。", "第二天他继续放。"],
+            ["骚", "你也外放，放得更大声", "他先戴上了耳机。", "办公室多了条不成文的规定。"],
+            ["爽", "走过去，把自己的耳机放在他桌上", "他看了你一眼，没说话。", "他把声音关了。"],
+            [
+              "疯",
+              "当场把手机音量开到最大，放了一段广场舞",
+              "全办公室都笑了。",
+              "他从此再没外放过。",
+            ],
+          ),
+
+          /* ---------------- 自己 ---------------- */
+          E(
+            "自己",
+            "🤒",
+            "嗓子哑了",
+            "第三节课，你已经发不出高音。",
+            ["正常", "含含片继续讲", "讲到最后没声了，改用手写。", "第二天更严重了。"],
+            ["骚", "用扩音器讲，声音像播音员", "学生说“老师你像 AI”。", "隔壁班来问你在哪买的。"],
+            [
+              "爽",
+              "请假一天，让全班自习",
+              "第二天学生说“老师你好好休息”。",
+              "他们真的自习了一整天。",
+            ],
+            [
+              "疯",
+              "把扩音器开到最大，讲了一节震耳欲聋的课",
+              "隔壁班来敲门。",
+              "校长在广播里说“请某位老师把音量调小”。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "💺",
+            "颈椎疼",
+            "低头改作业两小时，抬头时天旋地转。",
+            ["正常", "贴膏药，继续改", "膏药味飘了一办公室。", "疼了一个月。"],
+            [
+              "骚",
+              "把作业本搬到地上，趴着改",
+              "主任进门愣了一下，走了。",
+              "这张照片在教师群里传开了。",
+            ],
+            [
+              "爽",
+              "在办公室做了一套颈椎操，还拉上同事",
+              "办公室笑成一片。",
+              "后来每天下午三点，全组一起做。",
+            ],
+            [
+              "疯",
+              "把作业本全推给课代表：“你们先互批，我躺会儿”",
+              "你在椅子上睡了二十分钟。",
+              "那天的作业，比平时改得还认真。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "📋",
+            "体检报告",
+            "三项异常，医生建议复查。",
+            ["正常", "收起来，继续上班", "报告在抽屉里放了一年。", "第二年变成了五项。"],
+            ["骚", "把报告贴在家里冰箱上", "家人开始逼你早睡。", "冰箱上多了三张便利贴。"],
+            [
+              "爽",
+              "在办公室念了一遍，全组沉默",
+              "第二天办公室多了三台按摩仪。",
+              "组里开始轮流请假体检。",
+            ],
+            [
+              "疯",
+              "把报告拍给校长：“我这样还能上几节课？”",
+              "校长沉默了很久。",
+              "你的课时减了两节，换成了行政岗。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "🚻",
+            "想上厕所没时间",
+            "下课铃响，门口已经围了五个学生。",
+            ["正常", "憋到下一节下课", "下一节课间，又被围住了。", "你开始不敢喝水。"],
+            [
+              "骚",
+              "“老师去趟厕所，两分钟”",
+              "回来时黑板被擦得干干净净。",
+              "他们偷偷帮你擦了一学期。",
+            ],
+            [
+              "爽",
+              "把课代表叫上来：“你讲五分钟”",
+              "课代表讲得比你还认真。",
+              "从此你有了个“副班主任”。",
+            ],
+            [
+              "疯",
+              "在教室门口贴了张纸：“老师去厕所，勿扰”",
+              "全班笑了一节课。",
+              "这张纸被别的班抄走了。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "🌙",
+            "失眠",
+            "躺下三小时，脑子里全是明天的课。",
+            ["正常", "数羊，数到四百", "天亮了。", "第二天靠咖啡撑过去。"],
+            [
+              "骚",
+              "起来改作业，改到三点",
+              "第二天上课，你居然很清醒。",
+              "你开始怀疑自己不需要睡觉。",
+            ],
+            [
+              "爽",
+              "给自己请了半天假，睡到十点",
+              "走进教室时，学生说“老师你今天气色真好”。",
+              "那半天没人找你的麻烦。",
+            ],
+            [
+              "疯",
+              "凌晨三点给校长发了条长消息，讲你的失眠",
+              "第二天他没回，但课时少了。",
+              "你睡了这学期最踏实的一觉。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "👶",
+            "被问“什么时候要孩子”",
+            "第七次了，这次是在办公室。",
+            ["正常", "笑笑，说“再等等”", "问了三年。", "第七次之后还有第八次。"],
+            ["骚", "“您帮我带吗？”", "对方笑了，没接话。", "他再也没问过。"],
+            ["爽", "“我带五十个孩子呢”", "全场笑，话题结束。", "这句话成了办公室的梗。"],
+            ["疯", "“我带的班比您家孩子多。”", "办公室安静了。", "那位老师后来跟你道歉了。"],
+          ),
+
+          E(
+            "自己",
+            "💰",
+            "发工资条了",
+            "比上个月少了三百，不知道少在哪。",
+            ["正常", "看一眼，收进抽屉", "你花了一晚上才想明白那三百是绩效。", "下个月又少了。"],
+            ["骚", "算了算自己的时薪", "算完你沉默了很久。", "你开始认真考虑“不干了”这三个字。"],
+            ["爽", "发朋友圈：“我热爱教育”", "点赞最多的是你妈。", "同事在下面回了个“？”"],
+            [
+              "疯",
+              "把工资条打印出来贴在办公室公告栏",
+              "没人说话，但第二天就被撕了。",
+              "那个月，绩效补发了。",
+            ],
+          ),
+
+          E(
+            "自己",
+            "🍚",
+            "饭凉了",
+            "中午的饭放到第四节课，已经结了一层油。",
+            ["正常", "凉了也吃，三口解决", "下午胃有点疼。", "你开始习惯不吃午饭。"],
+            [
+              "骚",
+              "在办公室煮泡面，香味飘满楼道",
+              "三个同事来问你在哪买的。",
+              "办公室多了四箱泡面。",
+            ],
+            [
+              "爽",
+              "带全班一起在教室吃一顿",
+              "那天的午休，没人说话，都在吃。",
+              "有学生说这是他吃过最好的一顿饭。",
+            ],
+            [
+              "疯",
+              "把凉饭倒进垃圾桶，当着全班说“老师也需要吃饭”",
+              "教室里很安静。",
+              "第二天，你的桌上多了一份热饭。",
+            ],
+          ),
+
+          /* ---------------- 学校活动 ---------------- */
+          E(
+            "学校",
+            "🏃",
+            "运动会没人报名",
+            "报名表在讲台上放了两天，只有三个名字。",
+            ["正常", "全班点名，一个个问", "只报满了三个项目。", "第二天还是没人报。"],
+            ["骚", "你给自己报了个八百米", "学生开始起哄。", "比赛那天全班来给你加油。"],
+            ["爽", "报名的人期末加五分", "表格十分钟填满。", "有学生偷偷问你还能不能加。"],
+            [
+              "疯",
+              "宣布“没人报的项目我一个人跑”",
+              "全班沉默三秒，报名表被抢空了。",
+              "校长在广播里点名表扬了你们班。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🎺",
+            "运动会方阵排练",
+            "走了三遍，还是像一盘散沙。",
+            ["正常", "每天放学练一小时", "走得像一盘散沙。", "第二天继续。"],
+            ["骚", "你把方阵改成了广场舞", "学生笑到走不动。", "隔壁班来围观，还跟着跳。"],
+            ["爽", "直接取消排练，开幕式随便走", "他们走得比哪次都齐。", "年级组长问你怎么练的。"],
+            [
+              "疯",
+              "把音乐换成 remix 版，自己站最前面领走",
+              "全场都在看你们班。",
+              "开幕式最佳方阵给了你们。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🏁",
+            "运动会让你当裁判",
+            "“就吹个哨，很简单。”",
+            ["正常", "认真吹，被骂黑哨", "家长在看台上喊你名字。", "下午还有三场。"],
+            ["骚", "每场都加时，让所有人尽兴", "比赛拖到天黑。", "有人说这是最好看的比赛。"],
+            ["爽", "把哨子交给学生，自己坐看台", "学生吹得比你还认真。", "你晒了一下午太阳。"],
+            [
+              "疯",
+              "把争议判罚直接判给落后的一方",
+              "全场哗然。",
+              "闹得最凶的那队家长投诉，被组委会驳回了。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "📸",
+            "家长在看台上指挥拍照",
+            "“老师你让一下，挡着我了。”",
+            ["正常", "让家长退到线外", "他退了三步，又往前。", "第二场比赛他又来了。"],
+            ["骚", "你把手机接过来帮他拍", "拍了五十张。", "他发了朋友圈，还@了你。"],
+            ["爽", "“家长请回看台，否则请离场”", "他愣住。", "他默默回了看台。"],
+            ["疯", "把他请出了操场", "他在门口站了一小时。", "家长群里都在说他不守规矩。"],
+          ),
+
+          E(
+            "学校",
+            "🥇",
+            "运动会成绩有争议",
+            "“明明是我孩子先到。”",
+            ["正常", "解释计时规则", "他说“你们就是偏心”。", "他去找了裁判长。"],
+            ["骚", "你把录像放给他看", "他看了三遍。", "他说“好像是我看错了”。"],
+            ["爽", "“要不重跑一次？”", "他孩子跑了，还是第二。", "他没再说话。"],
+            ["疯", "当场宣布这个项目取消", "全场哗然。", "组委会批评了闹事的家长，比赛重新组织。"],
+          ),
+
+          E(
+            "学校",
+            "🖥️",
+            "家长会做 PPT",
+            "三十页，做到凌晨两点。",
+            ["正常", "三十页，讲到九点", "家长在下面刷手机。", "下次还得做。"],
+            [
+              "骚",
+              "只放三页：成绩、问题、怎么办",
+              "家长记得比哪次都清楚。",
+              "有人问能不能发一份。",
+            ],
+            [
+              "爽",
+              "把 PPT 删了，直接聊",
+              "聊了两个小时，没人走。",
+              "有家长说这是开过最好的家长会。",
+            ],
+            ["疯", "把学生上课的视频剪成十分钟放了", "全场安静。", "会后三个家长找你道歉。"],
+          ),
+
+          E(
+            "学校",
+            "🎤",
+            "家长会要你发言",
+            "“讲二十分钟，好好准备。”",
+            ["正常", "准备了稿子，念了二十分钟", "下面有人打哈欠。", "下次还得念。"],
+            ["骚", "你把稿子扔了，讲了三个学生的故事", "有人开始擦眼睛。", "掌声比哪次都长。"],
+            [
+              "爽",
+              "你请家长上台讲",
+              "一个爸爸讲了十分钟，全场鼓掌。",
+              "后来每次家长会都有人抢着讲。",
+            ],
+            [
+              "疯",
+              "你在台上说“今天我不讲成绩，讲讲我有多累”",
+              "台下没人说话。",
+              "校长在门外听完了全程。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🎊",
+            "元旦晚会要出节目",
+            "“每个班一个，必须原创。”",
+            ["正常", "排了个合唱，练了两周", "演出还行，没人记得。", "下次还是合唱。"],
+            ["骚", "你和学生一起跳了支舞", "全场尖叫。", "视频在年级群里传疯了。"],
+            ["爽", "你在台上唱了首歌，跑调了", "学生跟着一起唱。", "那段视频成了班里的传家宝。"],
+            [
+              "疯",
+              "把晚会改成“吐槽大会”，学生上台吐槽老师",
+              "全场笑到岔气。",
+              "校长看完说“明年还办”。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🚌",
+            "春游带队",
+            "四十个孩子，两个老师，一条山路。",
+            ["正常", "点名、排队、盯人", "一天点了二十次名。", "回程车上你睡着了。"],
+            ["骚", "把点名改成“报数接龙”", "学生玩得比游戏还起劲。", "没人走丢。"],
+            ["爽", "你跟他们一起坐了过山车", "尖叫声最大的是你。", "那天的合照被设成了班群头像。"],
+            [
+              "疯",
+              "你在草地上躺了半小时，什么都不管",
+              "学生自己组织起了游戏。",
+              "回程时有人说“老师今天像个人”。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🎒",
+            "研学旅行",
+            "三天两夜，行程表精确到分钟。",
+            ["正常", "按流程走，拍照留痕", "照片交上去，没人看。", "学生说没意思。"],
+            [
+              "骚",
+              "把研学改成“找十个有意思的人聊天”",
+              "学生采访了保安、导游、卖水的阿姨。",
+              "汇报做得比哪次都好。",
+            ],
+            ["爽", "你在博物馆给学生讲了一小时野史", "讲解员都来听。", "他们说这比课本有意思。"],
+            [
+              "疯",
+              "你带他们坐在台阶上，聊了一下午“以后想干什么”",
+              "有人哭了。",
+              "那篇作文交上来，你看了三遍。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🎓",
+            "开学典礼",
+            "站四十分钟，听领导讲话。",
+            ["正常", "站着听完", "腿麻了。", "下周还有一次。"],
+            ["骚", "你带学生在队伍后面做拉伸", "别的班跟着学。", "体育老师来问你要动作。"],
+            ["爽", "你上台讲了三分钟，没念稿", "台下鼓掌最响。", "校长说“以后你多讲”。"],
+            ["疯", "你在台上说“我知道你们站着很累，坐下吧”", "全场坐下了。", "教导主任脸都绿了。"],
+          ),
+
+          E(
+            "学校",
+            "📝",
+            "期末考试监考",
+            "两小时，不能看手机，不能坐。",
+            ["正常", "站两小时，走来走去", "腿肿了。", "下午还有一场。"],
+            ["骚", "你在讲台上默写了一遍古诗", "学生以为你在监考。", "有人偷偷拍了下来。"],
+            [
+              "爽",
+              "把椅子搬到走廊，晒着太阳监考",
+              "巡考路过说“这个位置好”。",
+              "后来有三个老师学你。",
+            ],
+            ["疯", "抓到一个作弊的，当场收了他的卷子", "他哭着求你。", "家长来了，说“该抓”。"],
+          ),
+
+          E(
+            "学校",
+            "📣",
+            "招生宣传",
+            "站在校门口发传单，一整天。",
+            ["正常", "发传单，站一天", "接了三十张。", "第二天腰疼。"],
+            ["骚", "拍了一条“我们学校食堂有多好吃”的短视频", "播放量十万。", "招生办来问你方法。"],
+            ["爽", "你带着家长参观了自己的班", "他们当场就定了。", "校长在大会上表扬你。"],
+            [
+              "疯",
+              "你在招生现场说“我们学校不完美，但老师真的拼”",
+              "家长围了过来。",
+              "招生办主任脸都白了。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🏫",
+            "校园开放日",
+            "擦桌子、摆展板、站门口笑一天。",
+            ["正常", "擦桌子、摆展板、站门口", "来了三拨人。", "你笑了一天。"],
+            ["骚", "你把教室布置成了“老师的办公室”", "家长看了很久。", "有人说“原来老师这么累”。"],
+            [
+              "爽",
+              "你上了一节公开课，家长坐后面听",
+              "下课有家长说“我想回来上学”。",
+              "那天报名的人最多。",
+            ],
+            [
+              "疯",
+              "你把办公室的泡面、膏药、体检报告摆上了展台",
+              "标题写着“真实的一线”。",
+              "校长看了一眼，没让你撤。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "💐",
+            "教师节",
+            "花、合影、朋友圈，一套流程。",
+            ["正常", "收花、合影、发朋友圈", "花第二天就蔫了。", "明年还是这样。"],
+            ["骚", "你给每个学生写了一张小纸条", "有人哭了。", "那些纸条被留了很多年。"],
+            ["爽", "你在班里办了个“老师吐槽大会”", "学生笑疯。", "他们说这是最好的教师节。"],
+            [
+              "疯",
+              "你在教师节当天请了假，去爬了山",
+              "手机静音。",
+              "第二天学生说“老师你气色真好”。",
+            ],
+          ),
+
+          E(
+            "学校",
+            "🏖️",
+            "寒暑假值班",
+            "教学楼空荡荡的，你一个人守八天。",
+            ["正常", "按表来，坐一天", "一个假期值八天。", "明年还是八天。"],
+            ["骚", "把值班室改成自习室，给留校的孩子讲题", "来了六个学生。", "家长在群里刷感谢。"],
+            ["爽", "带一箱书去值班，看完了三本", "那个假期是你最安静的假期。", "你开始盼着值班。"],
+            [
+              "疯",
+              "在值班表上写“如需值班，请先发课时费”",
+              "主任看了半天。",
+              "值班改成了一天，剩下的排给了行政。",
+            ],
+          ),
+
+          /* ---------------- 生活 ---------------- */
+          E(
+            "生活",
+            "🚗",
+            "早高峰堵在高架上",
+            "导航显示前方两公里，红色，一动不动。",
+            ["正常", "打开广播，慢慢挪", "迟到了二十分钟。", "第二天的红灯比今天还长。"],
+            ["骚", "下车买了份早餐，边走边吃", "到学校刚好打铃。", "门卫问你是不是跑来的。"],
+            [
+              "爽",
+              "把车停路边，扫了辆共享单车",
+              "风很大，你骑得很快。",
+              "到校时，你居然比平时早。",
+            ],
+            [
+              "疯",
+              "在车里按了三分钟喇叭",
+              "整条高架都在看你。",
+              "前面那辆车下来一个人，你俩对视了三秒，他先笑了。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "🍱",
+            "外卖迟到一小时",
+            "骑手说“马上到”，已经说了四次。",
+            ["正常", "等着，反复看地图", "饭到的时候已经凉了。", "第二天还是这家店。"],
+            [
+              "骚",
+              "给骑手发了句“不着急，注意安全”",
+              "他到了以后一直道歉。",
+              "餐盒里多了一份小菜。",
+            ],
+            ["爽", "取消订单，下楼吃了碗面", "面很烫，你吃得很慢。", "那天下午你心情意外地好。"],
+            [
+              "疯",
+              "在评价里写了两百字，把平台也骂了",
+              "商家打电话来道歉，还退了钱。",
+              "那份外卖第二次送来时，是热的。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "📦",
+            "快递丢了",
+            "物流显示“已签收”，你连影子都没见着。",
+            ["正常", "打电话问网点", "他说“明天帮你找”。", "第二天他说“再找找”。"],
+            ["骚", "在业主群里问了一句", "三个人说也丢过。", "驿站老板当天就装了个摄像头。"],
+            ["爽", "直接申请了全额理赔", "三天后钱到账了。", "客服还送了一张券。"],
+            [
+              "疯",
+              "带着手机录像去了驿站，当场翻件",
+              "翻到第三个架子就找到了。",
+              "驿站老板给你道了歉，还塞了两瓶水。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "🔨",
+            "楼上装修",
+            "早上七点，电钻准时响。",
+            ["正常", "上门沟通，客客气气", "他答应改到八点。", "第二天七点整，电钻又响了。"],
+            ["骚", "买了个耳塞，戴上继续睡", "你睡到了八点半。", "耳塞成了你的随身物品。"],
+            [
+              "爽",
+              "拍照留证，直接找了物业和社区",
+              "第二天施工时间贴在了电梯里。",
+              "楼上那家开始主动跟你打招呼。",
+            ],
+            [
+              "疯",
+              "在业主群里@全体，附了一段录音",
+              "群里炸了，五户人家跟着投诉。",
+              "物业当天就下了整改通知。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "👨‍👩‍👧",
+            "亲戚问工资",
+            "“当老师好啊，一年放三个月假。”",
+            ["正常", "笑笑，说“还行”", "他说“你看你，还谦虚”。", "下一个亲戚又问了一遍。"],
+            ["骚", "“您孩子现在一个月多少？”", "他愣了一下，转去问别人了。", "饭桌安静了半分钟。"],
+            ["爽", "把作息表从头到尾讲了一遍", "他听得嘴都合不上。", "他最后说“还是你们辛苦”。"],
+            [
+              "疯",
+              "“放假我改作业，您来帮我改两天？”",
+              "全家都笑了。",
+              "那天之后，没人再问过这句话。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "💐",
+            "被安排相亲",
+            "“就见一面，人家条件挺好的。”",
+            ["正常", "去了，聊了半小时", "回家被问“感觉怎么样”。", "下周又安排了一个。"],
+            ["骚", "带着作业去，边聊边改", "对方看了你很久。", "他说“你这人挺有意思”。"],
+            [
+              "爽",
+              "“我一天上六节课，你确定要跟我谈？”",
+              "对方笑了，说“那算了”。",
+              "你们成了朋友。",
+            ],
+            [
+              "疯",
+              "把对方约到学校，让他听了一节晚自习",
+              "他坐了两小时，看着你管四十个孩子。",
+              "他回去跟他妈说“这活儿我干不了”。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "🏢",
+            "物业不管事",
+            "楼道灯坏了三周，群里@了八次。",
+            ["正常", "继续打电话催", "第四周，灯还是坏的。", "你开始自己带手电。"],
+            ["骚", "自己买了个灯泡换上", "第二天灯亮了。", "邻居在群里问是谁换的。"],
+            ["爽", "把物业费明细要来看了一遍", "“这些钱花在哪了？”", "物业第二天就派人来了。"],
+            [
+              "疯",
+              "在楼道贴了一张手写海报：“灯坏了三周”",
+              "整栋楼都看见了。",
+              "物业经理上门道歉，当天就修好了。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "🏥",
+            "医院挂号排到下午",
+            "早上七点来，号已经排到一百开外。",
+            ["正常", "坐着等，等到下午", "看完病，天已经黑了。", "下次还得这样。"],
+            ["骚", "在候诊区改了两摞作业", "旁边的阿姨说“老师真辛苦”。", "她帮你占了个位。"],
+            [
+              "爽",
+              "挂了线上问诊，十分钟就看完",
+              "药第二天送到家。",
+              "你开始怀疑以前为什么要排队。",
+            ],
+            [
+              "疯",
+              "直接在护士站问：“能不能加个号？”",
+              "护士看了你一眼，给你加了一个。",
+              "你成了那个“会说话的病人”。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "📱",
+            "手机套餐莫名扣费",
+            "三十块，名字叫“增值服务”。",
+            ["正常", "打客服，取消", "他说“已经帮您取消”。", "下个月又扣了。"],
+            [
+              "骚",
+              "把扣费记录截图发到社交平台",
+              "第二天客服主动联系你。",
+              "钱退了，还多送了一个月流量。",
+            ],
+            [
+              "爽",
+              "直接投诉到工信部网站",
+              "三天后，运营商经理打电话来道歉。",
+              "你的套餐便宜了二十块。",
+            ],
+            [
+              "疯",
+              "把每一笔扣费列成表格，挨个打电话对质",
+              "打了两个小时。",
+              "客服最后说“您这单我们全额退”。",
+            ],
+          ),
+
+          E(
+            "生活",
+            "🏠",
+            "房东说要涨房租",
+            "“市场价都涨了，理解一下。”",
+            ["正常", "商量，最后涨了两百", "你签了。", "一年后他又来了一次。"],
+            ["骚", "把小区同户型的租金截图发给他", "他沉默了半天。", "最后只涨了一百。"],
+            [
+              "爽",
+              "“那我搬走。”然后真的开始找房",
+              "第三天他打电话说“不涨了”。",
+              "你续签了，价格没变。",
+            ],
+            [
+              "疯",
+              "搬走那天，把房子打扫得比来时还干净",
+              "房东看着屋子，愣了很久。",
+              "他退了你全部押金，还多给了一百。",
+            ],
+          ),
+        ];
+
+        /* ================= 日常事件（时段专用） ================= */
+        function RT(slot, emoji, title, scene) {
+          var opts = [];
+          for (var i = 4; i < arguments.length; i++) {
+            var o = arguments[i];
+            opts.push({ kind: o[0], label: o[1], res: o[2], react: o[3], e: o[4], chain: o[5] });
+          }
+          return { slot: slot, emoji: emoji, title: title, scene: scene, opts: opts };
+        }
+
+        var ROUTINE = [
+          /* 起床 */
+          RT(
+            "morning",
+            "⏰",
+            "闹钟响了三次",
+            "你伸手按掉，又响，又按掉。",
+            [
+              "正常",
+              "再睡十分钟，然后飞快洗漱",
+              "你冲进教室时，铃刚响。",
+              "门卫说：老师今天又踩点。",
+              -4,
+              "late",
+            ],
+            [
+              "骚",
+              "把闹钟放到客厅，逼自己下床",
+              "你下床了，撞到了门框。",
+              "你妈把你的黑眼圈发到了家庭群。",
+              2,
+            ],
+            [
+              "爽",
+              "请了半天假，睡到自然醒",
+              "你睡到十点，阳光很好。",
+              "年级组长在群里问了一句，没人回。",
+              14,
+            ],
+          ),
+
+          RT(
+            "morning",
+            "🥟",
+            "早饭",
+            "楼下的包子铺已经排了三个人。",
+            [
+              "正常",
+              "买两个包子，边走边吃",
+              "你边走边吃，噎了一下。",
+              "摊主说：老师天天这么赶。",
+              8,
+            ],
+            [
+              "骚",
+              "在办公室泡杯咖啡当早饭",
+              "你喝了两口，胃里空空。",
+              "同事说：你这样迟早出事。",
+              2,
+            ],
+            [
+              "爽",
+              "给自己煮了碗面，坐下来吃完",
+              "你吃得很慢，出门晚了一点。",
+              "到学校时，第一节课还没开始。",
+              14,
+            ],
+          ),
+
+          RT(
+            "morning",
+            "🎒",
+            "出门前",
+            "钥匙、手机、U 盘、水杯，四样。",
+            ["正常", "检查一遍再出门", "你检查了两遍，还是忘了带水杯。", "下午你渴了一整天。", 3],
+            [
+              "骚",
+              "什么都没带，反正学校都有",
+              "你借了三支笔、两张纸。",
+              "同事说：你这叫资源整合。",
+              -3,
+            ],
+            [
+              "爽",
+              "换了身新衣服，照了三分钟镜子",
+              "你在镜子前转了一圈。",
+              "走进教室时，学生说：老师你今天不一样。",
+              6,
+            ],
+          ),
+
+          /* 午饭 */
+          RT(
+            "lunch",
+            "🍚",
+            "食堂排队",
+            "队伍拐了个弯，前面还有二十个人。",
+            ["正常", "排队十五分钟，打了两个菜", "菜有点凉，但你吃完了。", "后面的人还在排。", 10],
+            ["骚", "让同事帮忙带一份", "你吃上了，他还在排队。", "他回来时脸很黑。", 6],
+            [
+              "爽",
+              "点了外卖，在办公室慢慢吃",
+              "你吃得很香，还追了半集剧。",
+              "午休结束，你居然不困。",
+              12,
+            ],
+            [
+              "骚",
+              "不吃，趁人少把作业改完",
+              "你改完了半摞。",
+              "下午两点，你的胃开始叫。",
+              -6,
+              "hungry",
+            ],
+          ),
+
+          RT(
+            "lunch",
+            "🙋",
+            "学生来问问题",
+            "你刚拿起筷子。",
+            ["正常", "放下筷子，讲完再吃", "讲完饭凉了。", "他听懂了吗？他说懂了。", -6],
+            ["骚", "“吃完再问”", "他站在旁边等你吃完。", "你吃得很快。", 2],
+            ["爽", "让课代表讲，你继续吃", "课代表讲得很认真。", "他学会了，你也吃饱了。", 6],
+          ),
+
+          RT(
+            "lunch",
+            "😴",
+            "午休",
+            "办公室的椅子，躺下去刚好卡住腰。",
+            ["正常", "趴桌子上睡二十分钟", "醒来手臂麻了。", "但下午精神还行。", 12],
+            ["骚", "刷手机，看别人的旅游照", "你越刷越清醒。", "下午第一节课你打了个哈欠。", -2],
+            [
+              "爽",
+              "去操场走一圈，晒晒太阳",
+              "阳光很好，你走了两圈。",
+              "回来时，办公室的人还在睡。",
+              8,
+            ],
+          ),
+
+          /* 下班 */
+          RT(
+            "offwork",
+            "🗂️",
+            "下班前的最后一件事",
+            "桌上还有一摞没改的听写。",
+            ["正常", "把明天的课备完再走", "你走的时候，天已经黑了。", "保安说：老师又最后。", -8],
+            ["骚", "把教案塞进包里，回家再说", "你走得很快。", "包里那本教案，回家没打开过。", 2],
+            [
+              "爽",
+              "合上电脑，桌面收拾干净",
+              "你关灯的时候很干脆。",
+              "走出教学楼，你深吸了一口气。",
+              6,
+            ],
+          ),
+
+          RT(
+            "offwork",
+            "🚪",
+            "校门口遇到主任",
+            "他正站在门卫室旁边抽烟。",
+            ["正常", "打个招呼，聊两句", "他说了十分钟。", "你到家晚了半小时。", -4],
+            ["骚", "假装打电话，快步走过", "他没看清你。", "你走得心跳有点快。", 1],
+            [
+              "爽",
+              "“主任我先走了，孩子等我”",
+              "他愣了一下，说：去吧。",
+              "你走出去的时候，脚步很轻。",
+              5,
+            ],
+          ),
+
+          RT(
+            "offwork",
+            "🚇",
+            "回家路上",
+            "地铁口的人流推着你往前走。",
+            ["正常", "挤地铁，站了四十分钟", "你到家时，腿是软的。", "晚饭随便吃了两口。", -6],
+            ["骚", "扫了辆共享单车，骑回去", "风有点凉，但你骑得很快。", "到家时，天刚黑。", 4],
+            ["爽", "打车，路上睡了一觉", "司机叫了你三次。", "你到家时，精神好了一点。", 8],
+          ),
+
+          /* 晚上 */
+          RT(
+            "dinner",
+            "🍲",
+            "晚饭",
+            "冰箱里有昨天的剩菜，还有两个鸡蛋。",
+            ["正常", "随便煮点，吃完洗碗", "洗碗的时候，你想着明天的课。", "吃完就八点了。", 8],
+            ["骚", "点外卖，边吃边改作业", "作业改完了，饭也吃完了。", "你不知道自己吃了什么。", 2],
+            ["爽", "认真做了三菜一汤", "你吃了四十分钟。", "这是今天最像生活的一段时间。", 14],
+          ),
+
+          RT(
+            "night",
+            "📱",
+            "玩手机",
+            "你在抖音和小红书之间来回切。",
+            ["正常", "刷十分钟就放下", "你把手机放在客厅。", "然后你又去拿了一次。", 4],
+            [
+              "骚",
+              "刷到一点，眼睛疼",
+              "你放下手机时，天快亮了。",
+              "第二天你是靠咖啡活的。",
+              -10,
+              "sleepy",
+            ],
+            [
+              "爽",
+              "把手机放在另一个房间，看了会儿书",
+              "你看了三十页。",
+              "很久没有这么安静过了。",
+              10,
+            ],
+          ),
+
+          RT(
+            "night",
+            "👨‍👩‍👧",
+            "家人",
+            "他们坐在客厅看电视，你在旁边改作业。",
+            ["正常", "陪家人聊了半小时", "你听着，偶尔点头。", "手机在口袋里震了两次。", 6],
+            [
+              "骚",
+              "一边听一边回工作消息",
+              "你回完了消息，也听漏了半句话。",
+              "她问你：你刚才听见了吗？",
+              -2,
+            ],
+            ["爽", "把手机关了，认真吃了顿饭", "你们聊到九点半。", "这顿饭你记住了。", 10],
+          ),
+
+          RT(
+            "night",
+            "🛏️",
+            "睡觉",
+            "十一点了，你还没关灯。",
+            ["正常", "十一点半上床", "你躺下，想了半小时学校的事。", "还是睡着了。", 10],
+            ["骚", "躺下又刷了半小时", "你刷到十二点。", "第二天起来，眼睛是肿的。", -4],
+            [
+              "爽",
+              "十点就睡了，一觉到天亮",
+              "闹钟响的时候，你已经醒了。",
+              "这是这周睡得最好的一觉。",
+              16,
+            ],
+          ),
+
+          /* 周末起床 */
+          RT(
+            "wmorning",
+            "🌤️",
+            "周末的闹钟",
+            "手机上是八点半，窗帘缝里全是光。",
+            [
+              "正常",
+              "照常七点醒，赖到八点",
+              "你躺在床上看了会儿天花板。",
+              "起来时，阳光已经进屋了。",
+              6,
+            ],
+            [
+              "骚",
+              "把闹钟关掉，睡到十点",
+              "你醒来时，手机有十七条未读。",
+              "没有一条是找你的。",
+              12,
+            ],
+            [
+              "爽",
+              "睡到十一点，起来吃了个早午饭",
+              "你把早饭和午饭一起吃了。",
+              "这是你的周末仪式。",
+              14,
+            ],
+          ),
+
+          /* 周末出门 */
+          RT(
+            "out",
+            "👟",
+            "出门前",
+            "门口那双鞋，已经穿了三年。",
+            ["正常", "看天气，带了伞", "你带了伞，一天没下雨。", "你也没觉得亏。", 3],
+            ["骚", "什么都没带，说走就走", "你在外面渴了一下午。", "但你逛得很开心。", -2],
+            ["爽", "化了个妆，换了三套衣服", "你出门时已经十一点了。", "阳光刚刚好。", 6],
+          ),
+
+          RT(
+            "out",
+            "🛍️",
+            "商场",
+            "人比想象中多，空调开得很足。",
+            ["正常", "逛了两层，买了一件", "你买得很克制。", "回家路上有点后悔。", 6],
+            ["骚", "在试衣间待了四十分钟", "你试了八件，买了一件。", "店员脸都僵了。", 2],
+            [
+              "爽",
+              "买到了想了很久的那件",
+              "你付款的时候手都在抖。",
+              "但穿上它的时候，你觉得值。",
+              12,
+            ],
+          ),
+
+          RT(
+            "out",
+            "⛰️",
+            "景区",
+            "门口排队的人绕了两圈。",
+            ["正常", "走了一圈，拍了张照", "照片里全是人。", "你还是发了朋友圈。", 6],
+            ["骚", "坐在长椅上看了半小时人", "你什么都没干。", "但你觉得这半小时很值。", 8],
+            ["爽", "爬到了山顶，风很大", "你在山顶站了很久。", "下山的时候，腿在抖。", 14],
+          ),
+
+          /* 早饭 */
+          RT(
+            "breakfast",
+            "🥛",
+            "早饭吃什么",
+            "七点十分，你站在楼下，胃是空的。",
+            [
+              "正常",
+              "楼下买两个包子，边走边吃",
+              "你边走边吃，噎了一下。",
+              "摊主说：老师天天这么赶。",
+              8,
+            ],
+            [
+              "骚",
+              "在办公室泡杯咖啡当早饭",
+              "你喝了两口，胃里空空。",
+              "同事说：你这样迟早出事。",
+              2,
+            ],
+            [
+              "爽",
+              "给自己煮了碗面，坐下来吃完",
+              "你吃得很慢，出门晚了一点。",
+              "到学校时，第一节课还没开始。",
+              14,
+            ],
+          ),
+
+          RT(
+            "breakfast",
+            "🥤",
+            "豆浆洒了",
+            "塑料袋破了个口，豆浆顺着手指往下流。",
+            ["正常", "擦干净，重新买一杯", "你迟到了三分钟。", "门卫说：今天又踩点。", 2],
+            ["骚", "就那么喝，反正没人看见", "你一路走一路喝。", "到办公室时，袖子上还有一片。", 5],
+            ["爽", "不喝了，去食堂坐下来吃", "你在食堂坐了一会儿。", "今天早上居然不慌。", 10],
+          ),
+
+          RT(
+            "breakfast",
+            "📞",
+            "妈妈打电话",
+            "七点二十，她算准了你刚出门。",
+            ["正常", "接起来，边走边说", "她问你吃饭没有。", "你说吃了，其实没吃。", 2],
+            ["骚", "开免提，让她听地铁的声音", "她说：你那边真吵。", "到站时，她说：记得吃饭。", 5],
+            [
+              "爽",
+              "站在路边，认真聊了十分钟",
+              "她讲了你小时候的事。",
+              "挂掉电话，你心情很好。",
+              12,
+            ],
+          ),
+
+          RT(
+            "breakfast",
+            "🥞",
+            "路边摊",
+            "煎饼摊前面排了四个人，香味很冲。",
+            ["正常", "买个煎饼，边走边吃", "煎饼很烫，你吃得很快。", "到学校时，嘴里还有一口。", 8],
+            [
+              "骚",
+              "买了两份，一份给同事",
+              "同事说：你今天怎么这么好。",
+              "下午她帮你带了一杯奶茶。",
+              6,
+            ],
+            ["爽", "坐下来，吃了一碗热干面", "你吃得很慢。", "阳光照在桌子上，挺好的。", 14],
+          ),
+
+          /* 上班路上 */
+          RT(
+            "commute",
+            "🚇",
+            "地铁",
+            "早高峰，站台上全是人。",
+            ["正常", "挤上去，站四十分钟", "你被挤在门口。", "到站时，衣服皱了。", -6],
+            ["骚", "等下一班，人少一点", "你迟到了五分钟。", "但一路上有座位。", 2],
+            ["爽", "打车，路上补了个觉", "司机叫了你三次。", "到校时，精神不错。", 8],
+          ),
+
+          RT(
+            "commute",
+            "🚗",
+            "开车",
+            "同一个路口，第三个红灯。",
+            ["正常", "跟着车流慢慢挪", "你到学校时，早读已经开始了。", "门卫说：今天又堵？", -4],
+            ["骚", "绕了一条小路", "路很窄，但通了。", "你比平时早到十分钟。", 4],
+            ["爽", "把车停在校门口，买了杯咖啡", "你慢慢走进校门。", "门卫说：老师今天挺悠闲。", 6],
+          ),
+
+          RT(
+            "commute",
+            "🌧️",
+            "下雨",
+            "伞在包里，雨比想象中大。",
+            ["正常", "打伞，走快一点", "裤脚湿了。", "到办公室时，鞋里都是水。", -4],
+            ["骚", "淋着走，反正要湿", "你走得不快。", "到教室时，学生说：老师你像刚游完泳。", 2],
+            ["爽", "在便利店躲了十分钟雨", "你买了杯热豆浆。", "雨小了才走。", 8],
+          ),
+
+          RT(
+            "commute",
+            "🚙",
+            "顺风车",
+            "同事在群里问：谁顺路？",
+            ["正常", "拼了个车，准时到", "车上还有两个人。", "一路没人说话。", 4],
+            ["骚", "和司机聊了一路", "他说他孩子也在上初中。", "下车时，他少收了你五块。", 8],
+            ["爽", "让同事捎你一段", "你们聊了聊学校的事。", "到校时，心情不错。", 6],
+          ),
+
+          /* 晚饭 */
+          RT(
+            "dinner",
+            "🍜",
+            "一个人吃",
+            "餐桌很大，你只摆了一副碗筷。",
+            ["正常", "对着手机吃完", "你刷完了一集剧。", "碗还在水池里。", 4],
+            ["骚", "把饭端到阳台，边吃边看楼下的车", "风有点凉。", "你吃得很慢。", 8],
+            ["爽", "给朋友打了个电话，边聊边吃", "聊了四十分钟。", "饭凉了，但你不介意。", 12],
+          ),
+
+          RT(
+            "dinner",
+            "👨‍👩‍👧",
+            "家人等你",
+            "他们已经坐下，菜盖着盘子。",
+            ["正常", "洗手坐下，先吃饭", "他们问了你一句学校的事。", "你说还行。", 10],
+            ["骚", "一边吃一边回消息", "你回完了，也吃完了。", "她看了你一眼，没说话。", 2],
+            ["爽", "把手机关了，认真吃完", "你们聊到八点半。", "桌上的菜都吃光了。", 14],
+          ),
+
+          RT(
+            "dinner",
+            "🛋️",
+            "吃完就躺",
+            "碗还没洗，你已经躺下了。",
+            ["正常", "收拾碗筷，下楼走一圈", "你走了二十分钟。", "回来时，人清醒了一点。", 10],
+            ["骚", "躺沙发上刷手机", "你刷到八点半。", "起来时腰有点酸。", -2],
+            ["爽", "泡了个脚，看了会儿书", "水凉了才起来。", "很久没这么放松了。", 12],
+          ),
+
+          /* 加班 */
+          RT(
+            "ot",
+            "📁",
+            "主任让你留下",
+            "六点整，他站在你桌边，手里拿着一摞材料。",
+            ["正常", "留下，把材料弄完", "你弄到七点半。", "晚饭又凉了。", -10],
+            ["骚", "“我明天早来一小时”", "他想了想，同意了。", "你收拾东西走了。", 3],
+            ["爽", "“我今天真有事”", "他看了你一眼，没再说什么。", "你走出校门时，天还亮着。", 8],
+          ),
+
+          RT(
+            "ot",
+            "🤝",
+            "帮同事代班",
+            "她孩子发烧，问你晚上能不能替她看晚自习。",
+            ["正常", "答应了，替她看晚自习", "你看到九点。", "她给你带了杯奶茶。", -10],
+            ["骚", "“可以，但你欠我一顿”", "她笑着说好。", "这顿欠了半年。", 2],
+            ["爽", "“今天不行”", "她愣了一下，说没事。", "你回家了。", 6],
+          ),
+
+          RT(
+            "ot",
+            "📊",
+            "临时材料",
+            "群里发来一个表格，说明早要。",
+            ["正常", "留下来做，做到八点", "你饿着肚子。", "材料交了，没人说谢谢。", -12],
+            ["骚", "做成模板，明天填", "你说：这样更快。", "主任居然同意了。", 4],
+            ["爽", "“今天做不完，明天再说”", "你关掉电脑。", "第二天也没人催。", 8],
+          ),
+
+          RT(
+            "ot",
+            "💰",
+            "加班费",
+            "你已经连着加了四天班。",
+            ["正常", "不问，默默加班", "这个月没有加班费。", "下个月也没有。", -10],
+            ["骚", "问了句“算加班吗”", "主任说：我记一下。", "工资条上多了八十。", 4],
+            ["爽", "“不算钱，我就走了”", "主任沉默了三秒。", "你走了。", 8],
+          ),
+        ];
+
+        /* ================= 后续事件（选择之后接的） ================= */
+        var CHAINS = [
+          {
+            id: "late",
+            emoji: "🏃",
+            title: "你迟到了",
+            scene: "七点五十，你还在校门口，铃已经响过了。",
+            opts: [
+              {
+                kind: "正常",
+                label: "跟门卫解释两句，快步进去",
+                res: "你赶在点名前进去了。",
+                react: "教导主任在门口看了你一眼。",
+                e: -5,
+              },
+              {
+                kind: "骚",
+                label: "从后门溜进去，学生帮你打掩护",
+                res: "没人发现。",
+                react: "除了坐在最后一排的那个人。",
+                e: 1,
+              },
+              {
+                kind: "爽",
+                label: "干脆慢点走，反正已经迟了",
+                res: "你买了杯豆浆，慢慢走。",
+                react: "进教室时，全班都看着你。",
+                e: 4,
+              },
+            ],
+          },
+          {
+            id: "sleepy",
+            emoji: "😪",
+            title: "昨晚睡太晚",
+            scene: "第一节课，你已经打了三个哈欠。",
+            opts: [
+              {
+                kind: "正常",
+                label: "站着讲完这节课",
+                res: "你站着讲，清醒了一点。",
+                react: "学生说：老师你今天怎么不坐。",
+                e: -6,
+              },
+              {
+                kind: "骚",
+                label: "让学生做题，你在讲台上眯一会儿",
+                res: "你眯了十分钟。",
+                react: "没人发现。",
+                e: 2,
+              },
+              {
+                kind: "爽",
+                label: "放了一段教学视频，自己靠在门框上",
+                res: "你恢复了。",
+                react: "那节课学生看得挺认真。",
+                e: 6,
+              },
+            ],
+          },
+          {
+            id: "hungry",
+            emoji: "🍞",
+            title: "没吃午饭",
+            scene: "下午第二节课，你的胃开始叫。",
+            opts: [
+              {
+                kind: "正常",
+                label: "忍着，撑到放学",
+                res: "你饿得手抖。",
+                react: "放学路上你买了一整只烧鸡。",
+                e: -8,
+              },
+              {
+                kind: "骚",
+                label: "在抽屉里翻出一包饼干",
+                res: "你吃了三块。",
+                react: "同事说：这包饼干过期了。",
+                e: 1,
+              },
+              {
+                kind: "爽",
+                label: "不管了，出去买碗面",
+                res: "你端着面回来。",
+                react: "主任看见你，什么都没说。",
+                e: 8,
+              },
+            ],
+          },
+        ];
+
+        /* ================= 每天的主线 ================= */
+        function MT(slot, weekend, emoji, title, scene, quest, opts) {
+          return {
+            slot: slot,
+            weekend: !!weekend,
+            emoji: emoji,
+            title: title,
+            scene: scene,
+            quest: quest,
+            opts: opts.map(function (o) {
+              return { kind: o[0], label: o[1], res: o[2], react: o[3], q: o[4], e: o[5] };
+            }),
+          };
+        }
+
+        var MAINS = [
+          /* ---------- 上午 ---------- */
+          MT(
+            "school",
+            false,
+            "📚",
+            "公开课",
+            "第二节课，评委坐在后排，摄像机架在门口。",
+            "把公开课上完，别被挑刺",
+            [
+              [
+                "正常",
+                "按准备好的上，稳一点",
+                "你讲完了，环节一个没落。",
+                "评委在本子上写了两个字：还行。",
+                true,
+                -4,
+              ],
+              [
+                "骚",
+                "临时改成讨论课，让学生提问",
+                "课堂活了，评委坐直了。",
+                "评课时他们争论了二十分钟。",
+                true,
+                1,
+              ],
+              ["爽", "把 PPT 关了，只讲课本", "你讲得很顺。", "评委说：这个老师有底气。", false, 5],
+              [
+                "疯",
+                "当众问：“提前一天通知，是考我还是考学生？”",
+                "会议室安静了。",
+                "主任被校长叫去谈了一次话。",
+                false,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "school",
+            false,
+            "🚪",
+            "推门听课",
+            "门开了，三个人搬着椅子坐到了后排。",
+            "把这节课稳稳上完",
+            [
+              [
+                "正常",
+                "继续讲，当作没人来",
+                "你讲得比平时还稳。",
+                "他们在本子上写了点什么。",
+                true,
+                -3,
+              ],
+              [
+                "骚",
+                "请他们坐到前排，顺便提问",
+                "他们被问得愣了一下。",
+                "下课后他们说：这节有意思。",
+                true,
+                2,
+              ],
+              ["爽", "把课改成讨论，让他们也参与", "课堂很热闹。", "评课记录写了两页。", false, 4],
+              [
+                "疯",
+                "把教案递过去：“您来上，我听听。”",
+                "后排安静了。",
+                "那节课他们听了一半就走了。",
+                false,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "school",
+            false,
+            "🙋",
+            "临时代课",
+            "三班老师请假，主任让你现在去顶一节。",
+            "把这节课顶下来，别出乱子",
+            [
+              [
+                "正常",
+                "拿着教案去，按自己班的进度上",
+                "你上得很顺。",
+                "三班老师说：谢谢啊。",
+                true,
+                -6,
+              ],
+              [
+                "骚",
+                "“今天这节我们聊聊天”",
+                "学生说这是最好的一节课。",
+                "三班老师回来时，学生有点失望。",
+                true,
+                2,
+              ],
+              [
+                "爽",
+                "让他们自习，你在讲台上改作业",
+                "教室很安静。",
+                "下课铃响，没人动。",
+                false,
+                6,
+              ],
+              [
+                "疯",
+                "“我不去，我自己班还有课。”",
+                "主任愣了一下。",
+                "最后是主任自己去的。",
+                false,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "school",
+            false,
+            "📋",
+            "月考监考",
+            "两小时，不能看手机，不能离开考场。",
+            "两小时监考不出错",
+            [
+              ["正常", "站两小时，来回走", "腿肿了。", "巡考说：辛苦了。", true, -8],
+              ["骚", "坐着巡，只在必要时起来", "你坐了两小时。", "没人说什么。", true, 0],
+              [
+                "爽",
+                "在讲台上备自己的课",
+                "你备完了一整节。",
+                "有个学生抄答案，你没看见。",
+                false,
+                6,
+              ],
+              [
+                "疯",
+                "中途出去买了杯奶茶",
+                "回来时，考场安静得奇怪。",
+                "主任在门口等你。",
+                false,
+                4,
+              ],
+            ],
+          ),
+          MT(
+            "school",
+            false,
+            "🏃",
+            "运动会带队",
+            "操场上一片乱，你们班站在太阳底下。",
+            "把全班带到闭幕式",
+            [
+              ["正常", "点三次名，盯到闭幕式", "一个没少。", "你嗓子哑了。", true, -8],
+              [
+                "骚",
+                "把点名交给班长，自己坐看台",
+                "班长点得很认真。",
+                "你晒了一下午太阳。",
+                true,
+                2,
+              ],
+              [
+                "爽",
+                "自己报了个项目，跟他们一起跑",
+                "你跑了第三名。",
+                "全班围过来给你递水。",
+                false,
+                8,
+              ],
+              [
+                "疯",
+                "提前半小时把全班带回教室",
+                "你们走了，操场还在喊。",
+                "年级组长在群里问：你们班呢？",
+                false,
+                6,
+              ],
+            ],
+          ),
+
+          /* ---------- 下午 ---------- */
+          MT(
+            "school2",
+            false,
+            "📝",
+            "两个班的卷子",
+            "下午，卷子摞成小山，放学前要改完。",
+            "放学前改完两个班的卷子",
+            [
+              [
+                "正常",
+                "一份份改，不改完不走",
+                "你改到六点半。",
+                "教务处说：明天还有一摞。",
+                true,
+                -8,
+              ],
+              [
+                "骚",
+                "让课代表改选择题，你只改大题",
+                "课代表改得比你还认真。",
+                "她说：老师，这道题答案是不是错了？",
+                true,
+                0,
+              ],
+              [
+                "爽",
+                "只改选择题，大题写“结构完整”",
+                "你四十分钟改完了。",
+                "没人发现。你自己心虚了一学期。",
+                true,
+                4,
+              ],
+              [
+                "疯",
+                "把卷子扫到地上：“今天不改了。”",
+                "纸片飘了一地。",
+                "第二天教务处调了三个老师来帮忙。",
+                false,
+                6,
+              ],
+            ],
+          ),
+          MT(
+            "school2",
+            false,
+            "🎤",
+            "家长会",
+            "下午三点，教室坐满了人，后排还站着几个。",
+            "把家长会开完，别被围住",
+            [
+              [
+                "正常",
+                "按 PPT 讲完，控制时间",
+                "你讲了一小时，准时结束。",
+                "没人提意见。",
+                true,
+                -4,
+              ],
+              [
+                "骚",
+                "只放三页：成绩、问题、怎么办",
+                "家长记得比哪次都清楚。",
+                "有人问：能不能发一份？",
+                true,
+                1,
+              ],
+              ["爽", "放了一段学生上课的视频", "全场安静。", "后排有个家长开始擦眼睛。", false, 5],
+              [
+                "疯",
+                "点名请甩锅的家长上台讲两句",
+                "他站了三分钟，一句话没说。",
+                "会后他给你发了条长道歉。",
+                false,
+                7,
+              ],
+            ],
+          ),
+          MT(
+            "school2",
+            false,
+            "🗂️",
+            "迎检材料",
+            "明天检查，七个盒子，今晚要齐。",
+            "把七盒材料按时交上去",
+            [
+              [
+                "正常",
+                "整理到七点，七盒齐了",
+                "检查团看了三分钟。",
+                "主任说：下次还这样。",
+                true,
+                -10,
+              ],
+              [
+                "骚",
+                "只做一页摘要，其余写“详见电子版”",
+                "检查团说：环保。",
+                "他们真去看了电子版。",
+                true,
+                0,
+              ],
+              ["爽", "把去年的材料改个日期交上去", "没人发现。", "你自己心虚了一学期。", false, 6],
+              [
+                "疯",
+                "把七个盒子往桌上一倒：“就这些。”",
+                "满桌都是纸。",
+                "检查组组长当场表扬，主任被批了一顿。",
+                false,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "school2",
+            false,
+            "📣",
+            "教研会发言",
+            "轮到你讲十分钟，下面坐着组长和校长。",
+            "发言十分钟，别得罪人",
+            [
+              [
+                "正常",
+                "念稿，十分钟，准时结束",
+                "没人记住你说了什么。",
+                "组长说：挺好。",
+                true,
+                -4,
+              ],
+              [
+                "骚",
+                "讲一个真实案例，不念稿",
+                "全场都在听。",
+                "组长说：这个可以写成论文。",
+                true,
+                2,
+              ],
+              [
+                "爽",
+                "把 PPT 删了，直接聊自己的困惑",
+                "会场安静了很久。",
+                "有老师会后来找你聊。",
+                false,
+                6,
+              ],
+              ["疯", "“我觉得这个会没必要开。”", "组长愣了三秒。", "会提前散了。", false, 8],
+            ],
+          ),
+          MT(
+            "school2",
+            false,
+            "📞",
+            "家长投诉",
+            "一个家长把你告到了年级组，说你偏心。",
+            "把投诉压下去，别升级",
+            [
+              ["正常", "约家长面谈，解释清楚", "谈了一个小时。", "他最后说：我再想想。", true, -6],
+              [
+                "骚",
+                "在群里公开回应，把记录贴出来",
+                "群里安静了。",
+                "其他家长开始帮你说话。",
+                true,
+                2,
+              ],
+              ["爽", "直接挂断电话", "世界清净了。", "他打到了校长那里。", false, 6],
+              ["疯", "“您去告，告赢了算您的。”", "他愣住了。", "这事最后不了了之。", false, 8],
+            ],
+          ),
+
+          /* ---------- 下班 ---------- */
+          MT(
+            "offwork",
+            false,
+            "🕕",
+            "17:30 的下班铃",
+            "铃响了，办公室还有三个人没动。",
+            "18:00 之前离开学校",
+            [
+              [
+                "正常",
+                "收拾东西，打卡走人",
+                "你走的时候，天还亮着。",
+                "路上你买了半个西瓜。",
+                true,
+                6,
+              ],
+              ["骚", "把电脑合上，包一背就走", "主任抬头看了你一眼。", "他什么都没说。", true, 3],
+              [
+                "爽",
+                "有人喊你，你装没听见",
+                "你走得很快，心跳也很快。",
+                "第二天没人提这件事。",
+                true,
+                5,
+              ],
+              [
+                "疯",
+                "在办公室大声说：“今天谁也别想留我。”",
+                "全场安静，然后有人笑了。",
+                "主任脸都绿了，但没敢留你。",
+                true,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "offwork",
+            false,
+            "🚪",
+            "放学后的会",
+            "下课铃响，群里弹出一条：放学后全体教师开会。",
+            "别被留到七点以后",
+            [
+              ["正常", "去开会，坐到结束", "会开到六点半。", "你错过了回家的那班车。", false, -6],
+              ["骚", "在群里回：“我今天有课服，请假”", "组长回了个“好”。", "你走了。", true, 2],
+              ["爽", "把包背上，铃一响就出门", "你在楼梯口遇到校长。", "他说：路上小心。", true, 6],
+              ["疯", "在群里发：“周末谁找我，我就找谁。”", "群里没人回。", "会议取消了。", true, 8],
+            ],
+          ),
+          MT(
+            "offwork",
+            false,
+            "📵",
+            "临时任务",
+            "17:20，主任在群里@你，让你留下弄个表。",
+            "18:00 之前离开学校",
+            [
+              ["正常", "留下把表弄完", "你弄到六点半。", "食堂已经关门了。", false, -10],
+              [
+                "骚",
+                "“我回家弄，晚上发您”",
+                "你准时走了。",
+                "晚上九点发过去，他回了个好。",
+                true,
+                2,
+              ],
+              ["爽", "“这个我做不了，找别人吧”", "主任沉默了一下。", "表交给了别人。", true, 8],
+              [
+                "疯",
+                "把手机调成静音，直接走",
+                "你走出校门时，天还亮着。",
+                "第二天他没提。",
+                true,
+                8,
+              ],
+            ],
+          ),
+          MT(
+            "offwork",
+            false,
+            "🚌",
+            "最后一班车",
+            "18:20 有一班车，错过了就要等到七点。",
+            "赶上 18:20 那班车",
+            [
+              ["正常", "提前十分钟收拾，卡点出门", "你赶上了。", "车上有座。", true, 2],
+              ["骚", "跑着去，最后一秒上了车", "你气喘吁吁。", "司机说：算你运气好。", true, 4],
+              ["爽", "不赶了，打车回去", "你在车上睡了一路。", "到家比坐公交还早。", true, 8],
+              [
+                "疯",
+                "“不走了，今晚住学校。”",
+                "你在办公室沙发上躺了一晚。",
+                "第二天腰疼。",
+                false,
+                -6,
+              ],
+            ],
+          ),
+
+          /* ---------- 周末 ---------- */
+          MT("out", true, "🛍️", "逛街", "商场里人很多，你有一整下午。", "买到你想买的那件东西", [
+            ["正常", "按清单买，买完就回", "你买齐了，两点就到家。", "躺沙发上，有点空。", true, 2],
+            ["骚", "跟着人群走，看到什么买什么", "你买了三样没用的东西。", "但心情很好。", true, 4],
+            [
+              "爽",
+              "把想买的都买了，不看价格",
+              "你刷了两千三。",
+              "回家路上，你在算这个月还剩多少。",
+              true,
+              6,
+            ],
+            [
+              "疯",
+              "在商场试了十件衣服，一件没买",
+              "店员脸都僵了。",
+              "你走出来，心情特别好。",
+              false,
+              8,
+            ],
+          ]),
+          MT(
+            "out",
+            true,
+            "🚄",
+            "短途旅行",
+            "你买了去隔壁城市的票，一天来回。",
+            "按计划到达目的地",
+            [
+              ["正常", "提前查好路线，按计划走", "你准时到了。", "拍了九张照片。", true, 6],
+              ["骚", "走到哪算哪，不看攻略", "你迷路了一次。", "但看到了一条很好看的街。", true, 8],
+              ["爽", "睡过头，把票改到下午", "你还是去了。", "只是少了一个景点。", true, 10],
+              [
+                "疯",
+                "半路下车，直接回家",
+                "你在车站坐了一会儿。",
+                "这趟旅行就当没发生。",
+                false,
+                4,
+              ],
+            ],
+          ),
+          MT("out", true, "🦷", "看牙", "牙疼了半个月，今天终于约上了。", "把牙看了", [
+            ["正常", "按时到，排队，把牙看了", "补了一颗牙。", "医生说：早该来了。", true, -4],
+            ["骚", "迟到十分钟，但看上了", "医生皱了下眉。", "还是给你看了。", true, 0],
+            ["爽", "嫌排队太久，改天再来", "你走了。", "牙又疼了一个月。", false, 6],
+            [
+              "疯",
+              "当场取消，去吃了顿火锅",
+              "牙在半夜疼醒你。",
+              "第二天你又挂了一次号。",
+              false,
+              8,
+            ],
+          ]),
+          MT("wmorning", true, "🌤️", "周末早上", "窗帘没拉，光已经照到床上了。", "睡到自然醒", [
+            [
+              "正常",
+              "定九点的闹钟，响了再赖十分钟",
+              "你九点十分起床。",
+              "这一周第一次睡够。",
+              true,
+              10,
+            ],
+            [
+              "骚",
+              "把手机静音，睡到十一点",
+              "你醒来时，午饭已经做好了。",
+              "你妈说：你终于像个活人。",
+              true,
+              14,
+            ],
+            [
+              "爽",
+              "关掉所有闹钟，睡到自然醒",
+              "你醒来时是十二点半。",
+              "你躺着，笑了很久。",
+              true,
+              16,
+            ],
+            [
+              "疯",
+              "凌晨三点睡，早上六点自然醒",
+              "你躺在床上看天花板。",
+              "突然很想上班。",
+              false,
+              -10,
+            ],
+          ]),
+          MT(
+            "wmorning",
+            true,
+            "🥬",
+            "早起买菜",
+            "你答应家里今天去买菜，做顿饭。",
+            "九点前到菜市场",
+            [
+              ["正常", "定闹钟，八点半到菜市场", "你买齐了。", "回家做了三菜一汤。", true, 8],
+              [
+                "骚",
+                "让家人去买，自己睡到十点",
+                "午饭很丰盛。",
+                "你妈说：你可真会享福。",
+                false,
+                10,
+              ],
+              [
+                "爽",
+                "起得早，顺便在菜市场吃了碗面",
+                "你吃得很香。",
+                "买菜的人都看着你。",
+                true,
+                12,
+              ],
+              ["疯", "买了一只活鸡回家", "厨房乱成一团。", "那顿饭吃到下午三点。", false, 10],
+            ],
+          ),
+        ];
+
+        /* ================= 评价文案 ================= */
+        var DAY_QUOTES = {
+          S: [
+            "今天你守住了体面，也守住了自己。",
+            "这一天，过得不亏。",
+            "你把事情办成了，还留了点自己。",
+          ],
+          A: ["算不上完美，但你撑住了。", "该做的做了，该忍的忍了。", "今天还行，明天再说。"],
+          B: ["忙了一天，也不知道忙了什么。", "事情没做完，人也没歇着。", "及格。仅此而已。"],
+          C: [
+            "今天有点糟。但明天还要来。",
+            "你坐在车里，坐了很久才发动。",
+            "有些日子，熬过去就算赢。",
+          ],
+        };
+        var WEEK_QUOTES = {
+          S: ["这一周，你既没丢人，也没丢自己。", "一周下来，你居然还有点力气。"],
+          A: ["一周过去了。你还在。", "不算精彩，但也没塌。"],
+          B: ["这一周，像被人推着走完的。", "你记不清这周做了什么，只记得很累。"],
+          C: ["周末晚上，你坐在沙发上发了一会儿呆。", "这一周，你只想把它忘掉。"],
+        };
+
+        var PERKS = [
+          {
+            key: "pen",
+            ico: "🖊️",
+            name: "红笔",
+            desc: "所有怒气获取 +10%/级",
+            base: 60,
+            growth: 1.6,
+          },
+          {
+            key: "amp",
+            ico: "📢",
+            name: "扩音器",
+            desc: "连爽倍率 +0.15/级（上限 3 倍）",
+            base: 90,
+            growth: 1.7,
+          },
+          {
+            key: "cup",
+            ico: "🍵",
+            name: "保温杯",
+            desc: "每天结束时精神 +4/级",
+            base: 70,
+            growth: 1.55,
+          },
+        ];
+
+        /* ================= 状态 ================= */
+        function fresh() {
+          return {
+            week: 1,
+            day: 0,
+            slot: 0,
+            schedule: [],
+            energy: 70,
+            bp: 0,
+            rage: 0,
+            combo: 0,
+            pendingChain: null,
+            perks: { pen: 0, amp: 0, cup: 0 },
+            stats: { mad: 0, calm: 0, sly: 0, fierce: 0, boom: 0, bestCombo: 0, total: 0 },
+            dayStats: { mad: 0, calm: 0, sly: 0, fierce: 0, boom: 0, bestCombo: 0 },
+            weekStats: { quests: 0, days: 0, mad: 0, energySum: 0, maxBp: 0 },
+            dayFlags: {},
+            muted: false,
+            seenIntro: false,
+          };
+        }
+        var state = fresh();
+        var current = null;
+        var entry = null;
+        var locked = false;
+
+        function range(n) {
+          var a = [];
+          for (var i = 0; i < n; i++) a.push(i);
+          return a;
+        }
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i];
+            a[i] = a[j];
+            a[j] = t;
+          }
+          return a;
+        }
+        function clamp(n, lo, hi) {
+          return Math.max(lo, Math.min(hi, n));
+        }
+        function pick(a) {
+          return a[Math.floor(Math.random() * a.length)];
+        }
+
+        /* ================= 存档 ================= */
+        function save() {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(state));
+          } catch (e) {}
+        }
+        function load() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            if (!raw) return false;
+            var o = JSON.parse(raw);
+            if (!o || typeof o.day !== "number") return false;
+            state = Object.assign(fresh(), o);
+            state.perks = Object.assign({ pen: 0, amp: 0, cup: 0 }, o.perks || {});
+            state.stats = Object.assign(fresh().stats, o.stats || {});
+            state.dayStats = Object.assign(fresh().dayStats, o.dayStats || {});
+            state.weekStats = Object.assign(fresh().weekStats, o.weekStats || {});
+            if (state.muted) $("#soundBtn").textContent = "🔇";
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        /* ================= 声音 / 特效 ================= */
+        var AC = null;
+        function actx() {
+          if (!AC) {
+            var C = window.AudioContext || window.webkitAudioContext;
+            if (!C) return null;
+            try {
+              AC = new C();
+            } catch (e) {
+              return null;
+            }
+          }
+          if (AC.state === "suspended") {
+            try {
+              AC.resume();
+            } catch (e) {}
+          }
+          return AC;
+        }
+        function tone(freq, dur, type, vol, slideTo) {
+          if (state.muted) return;
+          var c = actx();
+          if (!c) return;
+          var o = c.createOscillator(),
+            g = c.createGain(),
+            t = c.currentTime;
+          o.type = type || "sine";
+          o.frequency.setValueAtTime(freq, t);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+          g.gain.setValueAtTime(vol || 0.05, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g);
+          g.connect(c.destination);
+          o.start(t);
+          o.stop(t + dur + 0.02);
+        }
+        function chord() {
+          if (state.muted) return;
+          [523, 659, 784, 1047].forEach(function (f, i) {
+            setTimeout(function () {
+              tone(f, 0.18, "sine", 0.05);
+            }, i * 60);
+          });
+        }
+        function thud(big) {
+          if (state.muted) return;
+          var c = actx();
+          if (!c) return;
+          var len = Math.floor(c.sampleRate * (big ? 0.45 : 0.28));
+          var buf = c.createBuffer(1, len, c.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++)
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+          var src = c.createBufferSource();
+          src.buffer = buf;
+          var f = c.createBiquadFilter();
+          f.type = "lowpass";
+          f.frequency.value = big ? 500 : 900;
+          var g = c.createGain();
+          g.gain.value = big ? 0.7 : 0.5;
+          src.connect(f);
+          f.connect(g);
+          g.connect(c.destination);
+          src.start();
+          tone(big ? 80 : 110, big ? 0.4 : 0.22, "sine", big ? 0.22 : 0.16, 38);
+        }
+        function buzz(p) {
+          if (navigator.vibrate) {
+            try {
+              navigator.vibrate(p);
+            } catch (e) {}
+          }
+        }
+        function shake(el, power) {
+          if (!el.animate) return;
+          var p = power || 8;
+          el.animate(
+            [
+              { transform: "translate(0,0) rotate(0deg)" },
+              { transform: "translate(" + -p + "px," + p * 0.6 + "px) rotate(-0.5deg)" },
+              { transform: "translate(" + p + "px," + -p * 0.5 + "px) rotate(0.4deg)" },
+              { transform: "translate(0,0)" },
+            ],
+            { duration: 150, easing: "ease-out" },
+          );
+        }
+        function num(x, y, txt, cls) {
+          var el = document.createElement("div");
+          el.className = "num " + (cls || "");
+          el.textContent = txt;
+          el.style.left = x + "px";
+          el.style.top = y + "px";
+          $("#fx").appendChild(el);
+          var dx = (Math.random() - 0.5) * 40;
+          el.animate(
+            [
+              { transform: "translate(-50%,-50%) scale(.7)", opacity: 0.2 },
+              { transform: "translate(-50%,-50%) scale(1.15)", opacity: 1, offset: 0.25 },
+              {
+                transform: "translate(calc(-50% + " + dx + "px), calc(-50% - 70px)) scale(1)",
+                opacity: 0,
+              },
+            ],
+            { duration: 760, easing: "cubic-bezier(.2,.8,.3,1)" },
+          ).onfinish = function () {
+            el.remove();
+          };
+        }
+        function confetti(n) {
+          var colors = ["#ffd166", "#ff5d50", "#7ee0b8", "#e9f0e6", "#8bb4ff"];
+          var cx = window.innerWidth / 2,
+            cy = window.innerHeight * 0.38;
+          for (var i = 0; i < n; i++) {
+            (function (i) {
+              var el = document.createElement("div");
+              el.className = "confetti";
+              el.style.background = colors[i % colors.length];
+              el.style.left = cx + "px";
+              el.style.top = cy + "px";
+              $("#fx").appendChild(el);
+              var ang = Math.random() * Math.PI * 2,
+                sp = 90 + Math.random() * 240;
+              var dx = Math.cos(ang) * sp,
+                dy = Math.sin(ang) * sp - 120;
+              var rot = (Math.random() - 0.5) * 720;
+              el.animate(
+                [
+                  { transform: "translate(-50%,-50%) rotate(0deg)", opacity: 1 },
+                  {
+                    transform:
+                      "translate(calc(-50% + " +
+                      dx +
+                      "px), calc(-50% + " +
+                      dy +
+                      "px)) rotate(" +
+                      rot +
+                      "deg)",
+                    opacity: 0,
+                  },
+                ],
+                { duration: 780 + Math.random() * 420, easing: "cubic-bezier(.15,.7,.3,1)" },
+              ).onfinish = function () {
+                el.remove();
+              };
+            })(i);
+          }
+        }
+        function flash(color, alpha) {
+          var el = document.createElement("div");
+          el.style.cssText =
+            "position:fixed;inset:0;background:" +
+            (color || "#fff") +
+            ";opacity:" +
+            (alpha || 0.45) +
+            ";z-index:65;pointer-events:none";
+          document.body.appendChild(el);
+          el.animate([{ opacity: alpha || 0.45 }, { opacity: 0 }], {
+            duration: 340,
+            easing: "ease-out",
+          }).onfinish = function () {
+            el.remove();
+          };
+        }
+        function stamp(text) {
+          var el = document.createElement("div");
+          el.style.cssText =
+            "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;" +
+            "font-size:38vw;font-weight:900;color:rgba(255,60,48,.9);z-index:66;pointer-events:none;" +
+            'text-shadow:0 0 70px rgba(255,60,48,.7);font-family:-apple-system,"PingFang SC",sans-serif';
+          el.textContent = text;
+          document.body.appendChild(el);
+          el.animate(
+            [
+              { transform: "scale(2.6) rotate(-14deg)", opacity: 0 },
+              { transform: "scale(1) rotate(-10deg)", opacity: 1, offset: 0.35 },
+              { transform: "scale(1.04) rotate(-10deg)", opacity: 1, offset: 0.7 },
+              { transform: "scale(1.3) rotate(-8deg)", opacity: 0 },
+            ],
+            { duration: 620, easing: "cubic-bezier(.2,.9,.3,1)" },
+          ).onfinish = function () {
+            el.remove();
+          };
+        }
+
+        /* ================= 周计划 ================= */
+        function makePool(name) {
+          var out = [],
+            i;
+          if (name === "school") {
+            for (i = 0; i < EVENTS.length; i++)
+              if (SCHOOL_WHO[EVENTS[i].who]) out.push({ src: "L", i: i });
+          } else if (name === "night") {
+            for (i = 0; i < EVENTS.length; i++) {
+              if (EVENTS[i].who === "加班" || EVENTS[i].who === "自己" || EVENTS[i].who === "生活")
+                out.push({ src: "L", i: i });
+            }
+            for (i = 0; i < ROUTINE.length; i++)
+              if (ROUTINE[i].slot === "night") out.push({ src: "R", i: i });
+          } else {
+            for (i = 0; i < ROUTINE.length; i++)
+              if (ROUTINE[i].slot === name) out.push({ src: "R", i: i });
+          }
+          return out;
+        }
+
+        function buildWeek() {
+          var pools = {};
+          function take(name) {
+            if (!pools[name] || !pools[name].length) pools[name] = shuffle(makePool(name));
+            return pools[name].pop();
+          }
+          var order = shuffle(
+            MAINS.map(function (m, i) {
+              return i;
+            }),
+          );
+          var usedMain = {};
+          var sched = [];
+
+          for (var d = 0; d < 7; d++) {
+            var plan = d < 5 ? PLAN_WORK : PLAN_WEEKEND;
+            var isWeekend = d >= 5;
+
+            var mainIdx = -1;
+            for (var k = 0; k < order.length; k++) {
+              var mi = order[k];
+              if (usedMain[mi]) continue;
+              var m = MAINS[mi];
+              if (!!m.weekend !== isWeekend) continue;
+              var okSlot = false;
+              for (var s = 0; s < plan.length; s++) if (plan[s].key === m.slot) okSlot = true;
+              if (okSlot) {
+                mainIdx = mi;
+                usedMain[mi] = true;
+                break;
+              }
+            }
+            if (mainIdx < 0) {
+              for (var k2 = 0; k2 < order.length; k2++) {
+                var m2 = MAINS[order[k2]];
+                if (!!m2.weekend !== isWeekend) continue;
+                for (var s2 = 0; s2 < plan.length; s2++)
+                  if (plan[s2].key === m2.slot) {
+                    mainIdx = order[k2];
+                    break;
+                  }
+                if (mainIdx >= 0) break;
+              }
+            }
+
+            var hasOT = !isWeekend && Math.random() < 0.4;
+
+            for (var i = 0; i < plan.length; i++) {
+              var sl = plan[i];
+              var item = { d: d, t: sl.t, key: sl.key, label: sl.label };
+              if (hasOT && sl.key === "dinner") item.t = "19:20";
+              if (mainIdx >= 0 && MAINS[mainIdx].slot === sl.key) {
+                item.src = "M";
+                item.i = mainIdx;
+                item.main = true;
+              } else {
+                var p = take(sl.pool);
+                item.src = p.src;
+                item.i = p.i;
+              }
+              sched.push(item);
+              if (hasOT && sl.key === "offwork") {
+                var po = take("ot");
+                sched.push({ d: d, t: "18:00", key: "ot", label: "加班", src: po.src, i: po.i });
+              }
+            }
+          }
+          return sched;
+        }
+
+        function resolve(e) {
+          if (e.src === "L") return EVENTS[e.i];
+          if (e.src === "R") return ROUTINE[e.i];
+          if (e.src === "M") return MAINS[e.i];
+          return CHAINS[0];
+        }
+
+        function slotsOfDay(d) {
+          var out = [];
+          for (var i = 0; i < state.schedule.length; i++)
+            if (state.schedule[i].d === d) out.push(state.schedule[i]);
+          return out;
+        }
+
+        /* ================= 渲染 ================= */
+        function renderHUD() {
+          var slots = slotsOfDay(state.day);
+          var e = slots[Math.min(state.slot, slots.length - 1)];
+          $("#daytag").textContent = DAY_NAMES[state.day] + " · " + (e ? e.t : "—");
+          $("#rage").textContent = state.rage;
+          $("#ennum").textContent = Math.round(state.energy);
+          $("#enbar").style.width = clamp(state.energy, 0, 100) + "%";
+          var bp = clamp(Math.round(state.bp), 0, 100);
+          $("#bpnum").textContent = bp;
+          $("#bpbar").style.width = bp + "%";
+          var bar = $("#bpbar");
+          bar.classList.toggle("danger", bp >= 80);
+          bar.style.background =
+            bp >= 80
+              ? "linear-gradient(90deg,#ff8a5c,#ff3b30)"
+              : bp >= 50
+                ? "linear-gradient(90deg,#ffd166,#ff9f43)"
+                : "linear-gradient(90deg,#6fcf97,#7ee0b8)";
+          var ec = $("#eventCard");
+          ec.classList.toggle("hot", bp >= 70);
+          ec.classList.toggle("warn", bp >= 90);
+          var ct = $("#comboTag");
+          ct.textContent = "连爽 ×" + state.combo;
+          ct.classList.toggle("hidden", state.combo < 2);
+        }
+
+        function startSlot() {
+          locked = false;
+          if (state.slot === 0) state.energy = clamp(58 + 4 * state.perks.cup, 0, 100);
+          var slots = slotsOfDay(state.day);
+          if (state.slot >= slots.length) {
+            dayEnd();
+            return;
+          }
+          entry = slots[state.slot];
+
+          var ev = resolve(entry);
+          if (state.pendingChain != null && !entry.main) {
+            for (var c = 0; c < CHAINS.length; c++) {
+              if (CHAINS[c].id === state.pendingChain) {
+                ev = CHAINS[c];
+                break;
+              }
+            }
+          }
+          state.pendingChain = null;
+
+          var pressure = entry.main
+            ? 16
+            : ev.opts && ev.opts[0] && ev.opts[0].e !== undefined
+              ? 8
+              : 12;
+          state.bp = clamp(state.bp + pressure, 0, 100);
+          state.energy = clamp(state.energy - 2, 0, 100);
+
+          current = {
+            emoji: ev.emoji || "📌",
+            title: ev.title,
+            scene: ev.scene,
+            opts: shuffle(ev.opts.slice()),
+          };
+          $("#timeTag").textContent = entry.t;
+          $("#slotTag").textContent = entry.label;
+          $("#evEmoji").textContent = current.emoji;
+          $("#evTitle").textContent = current.title;
+          $("#evScene").textContent = current.scene;
+
+          var mk = null;
+          for (var mi = 0; mi < state.schedule.length; mi++) {
+            if (state.schedule[mi].d === state.day && state.schedule[mi].main) {
+              mk = MAINS[state.schedule[mi].i];
+              break;
+            }
+          }
+          var qt = $("#questText");
+          qt.textContent =
+            (mk ? mk.quest : "平安度过今天") + (state.dayFlags.questDone ? " ✓" : "");
+          qt.classList.toggle("done", !!state.dayFlags.questDone);
+
+          $("#result").classList.add("hidden");
+          $("#options").classList.remove("hidden");
+          showOptions();
+          renderHUD();
+          $("#board").scrollTop = 0;
+          save();
+          if (state.bp >= 100) setTimeout(boom, 420);
+        }
+
+        function calcGain(o) {
+          var k = KIND[o.kind];
+          var g = k.g * (1 + 0.1 * state.perks.pen);
+          if (o.kind === "爽" || o.kind === "疯") {
+            var cm = Math.min(3, 1 + 0.2 * state.combo + 0.15 * state.perks.amp);
+            g *= cm;
+          }
+          if (state.energy < 30) g *= 0.8;
+          return Math.max(1, Math.round(g * (0.9 + Math.random() * 0.2)));
+        }
+
+        function showOptions() {
+          var box = $("#options");
+          box.innerHTML = "";
+          for (var i = 0; i < current.opts.length; i++) {
+            (function (o, i) {
+              o.g = calcGain(o);
+              o.d = Math.max(1, Math.round(KIND[o.kind].d * (0.9 + Math.random() * 0.2)));
+              o.e = o.e === undefined || o.e === null ? KIND[o.kind].e : o.e;
+              var btn = document.createElement("button");
+              btn.className = "opt";
+              btn.style.animationDelay = i * 45 + "ms";
+              var txt = document.createElement("span");
+              txt.className = "txt";
+              txt.textContent = o.label;
+              btn.appendChild(txt);
+              btn.addEventListener("click", function (e) {
+                choose(o, btn, e);
+              });
+              box.appendChild(btn);
+            })(current.opts[i], i);
+          }
+        }
+
+        function choose(o, btn, ev) {
+          if (locked) return;
+          locked = true;
+
+          var k = KIND[o.kind];
+          state.rage += o.g;
+          state.bp = clamp(state.bp - o.d, 0, 100);
+          state.energy = clamp(state.energy + o.e, 0, 100);
+          state.stats.total++;
+
+          state.combo += k.combo;
+          if (state.combo > state.stats.bestCombo) state.stats.bestCombo = state.combo;
+          if (state.combo > state.dayStats.bestCombo) state.dayStats.bestCombo = state.combo;
+          if (k.combo === 0) state.combo = 0;
+
+          if (o.kind === "正常") {
+            state.stats.calm++;
+            state.dayStats.calm++;
+          } else if (o.kind === "骚") {
+            state.stats.sly++;
+            state.dayStats.sly++;
+          } else if (o.kind === "爽") {
+            state.stats.fierce++;
+            state.dayStats.fierce++;
+          } else {
+            state.stats.mad++;
+            state.dayStats.mad++;
+            state.weekStats.mad++;
+          }
+
+          if (o.q) {
+            state.dayFlags.questDone = true;
+            $("#questText").textContent = $("#questText").textContent.replace(" ✓", "") + " ✓";
+            $("#questText").classList.add("done");
+          }
+          if (o.chain) state.pendingChain = o.chain;
+
+          var rect = btn.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2,
+            cy = rect.top + rect.height / 2;
+
+          if (o.kind === "疯") {
+            flash("#ff2d1f", 0.5);
+            stamp("疯");
+            confetti(36);
+            shake(document.body, 15);
+            thud(true);
+            chord();
+            buzz([28, 45, 28, 45, 80]);
+            num(cx, cy, "疯 +" + o.g, "mad");
+            tone(120, 0.35, "sawtooth", 0.07, 60);
+          } else if (o.kind === "爽") {
+            flash("#ffd166", 0.42);
+            confetti(state.combo >= 3 ? 28 : 16);
+            shake($("#eventCard"), 11);
+            chord();
+            buzz([14, 36, 14]);
+            num(cx, cy, "爽 +" + o.g, "crit");
+            tone(300 + Math.min(state.combo, 10) * 45, 0.12, "square", 0.05, 620);
+          } else if (o.kind === "骚") {
+            shake($("#eventCard"), 5);
+            tone(520, 0.1, "triangle", 0.05, 700);
+            num(cx, cy, "+" + o.g, "");
+            buzz(8);
+          } else {
+            tone(360, 0.09, "sine", 0.04);
+            num(cx, cy, "+" + o.g, "");
+          }
+
+          showResult(o);
+          renderHUD();
+          save();
+        }
+
+        function showResult(o) {
+          $("#options").classList.add("hidden");
+          var box = $("#result");
+          box.classList.remove("hidden");
+          var border =
+            o.kind === "疯"
+              ? "rgba(255,60,48,.75)"
+              : o.kind === "爽"
+                ? "rgba(255,209,102,.6)"
+                : o.kind === "骚"
+                  ? "rgba(201,167,255,.55)"
+                  : "rgba(143,211,255,.5)";
+          var delta = [];
+          delta.push("怒气 +" + o.g);
+          delta.push("血压 -" + o.d);
+          if (o.e > 0) delta.push("精神 +" + o.e);
+          else if (o.e < 0) delta.push("精神 " + o.e);
+          var extra =
+            (o.kind === "爽" || o.kind === "疯") && state.combo >= 2
+              ? " · 连爽 ×" + state.combo
+              : "";
+          box.innerHTML =
+            '<p id="rtext"></p>' +
+            '<div class="react" style="border-left-color:' +
+            border +
+            '">' +
+            '<span class="rl">对方的反应</span><p id="rreact"></p></div>' +
+            '<div id="rnums">' +
+            delta.join(" · ") +
+            extra +
+            "</div>" +
+            '<button class="wide" id="nextBtn">下一件</button>';
+          $("#rtext").textContent = o.res;
+          $("#rreact").textContent = o.react;
+          $("#nextBtn").addEventListener("click", advance);
+          $("#lastLine").textContent = "· " + o.react;
+          box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function advance() {
+          if (!locked) return;
+          locked = false;
+          state.slot++;
+          var slots = slotsOfDay(state.day);
+          if (state.slot >= slots.length) {
+            dayEnd();
+            return;
+          }
+          startSlot();
+        }
+
+        /* ================= 血压爆表 ================= */
+        function boom() {
+          state.bp = 0;
+          state.rage += 45;
+          state.combo += 1;
+          state.stats.boom++;
+          state.dayStats.boom++;
+          state.stats.bestCombo = Math.max(state.stats.bestCombo, state.combo);
+          $("#boomText").textContent = pick(BOOM_TEXTS);
+          $("#boomRage").textContent = "+45 怒气";
+          $("#boomCombo").textContent = "×" + state.combo;
+          $("#boom").classList.remove("hidden");
+          flash("#ff2d1f", 0.5);
+          stamp("炸");
+          shake(document.body, 12);
+          thud(true);
+          buzz([30, 60, 30, 60, 80]);
+          save();
+          renderHUD();
+        }
+        $("#boomBtn").addEventListener("click", function () {
+          $("#boom").classList.add("hidden");
+          renderHUD();
+          tone(660, 0.12, "sine", 0.05);
+        });
+
+        /* ================= 每天结算 ================= */
+        function gradeOf(score) {
+          if (score >= 82) return "S";
+          if (score >= 68) return "A";
+          if (score >= 52) return "B";
+          return "C";
+        }
+
+        function dayEnd() {
+          var d = state.dayStats;
+          var questDone = !!state.dayFlags.questDone;
+          var questText = "";
+          var mk = null;
+          for (var i = 0; i < state.schedule.length; i++) {
+            if (state.schedule[i].d === state.day && state.schedule[i].main) {
+              mk = MAINS[state.schedule[i].i];
+              break;
+            }
+          }
+          if (mk) {
+            questText =
+              mk.quest +
+              (questDone
+                ? '<span class="qdone">✓ 完成</span>'
+                : '<span class="qfail">✗ 没完成</span>');
+          }
+          var score = (questDone ? 30 : 0) + state.energy * 0.45 + (100 - state.bp) * 0.25;
+          var g = gradeOf(score);
+          var bonus =
+            20 + (questDone ? 30 : 10) + (g === "S" ? 40 : g === "A" ? 25 : g === "B" ? 12 : 0);
+
+          if (questDone) state.weekStats.quests++;
+          state.weekStats.days++;
+          state.weekStats.energySum += state.energy;
+          state.weekStats.maxBp = Math.max(state.weekStats.maxBp, state.bp);
+          state.rage += bonus;
+
+          $("#deTitle").textContent = "第 " + state.week + " 周 · 第 " + (state.day + 1) + " 天";
+          $("#deDay").textContent = DAY_NAMES[state.day];
+          $("#deQuest").innerHTML = questText || "平安度过今天";
+          $("#deStats").innerHTML =
+            '<div class="statrow"><span>精神</span><span>' +
+            Math.round(state.energy) +
+            "</span></div>" +
+            '<div class="statrow"><span>血压</span><span>' +
+            Math.round(state.bp) +
+            "</span></div>" +
+            '<div class="statrow"><span>今天发疯</span><span>' +
+            d.mad +
+            " 次</span></div>" +
+            '<div class="statrow"><span>连爽最高</span><span>×' +
+            d.bestCombo +
+            "</span></div>";
+          $("#deGrade").textContent = g;
+          $("#deGrade").style.color =
+            g === "S"
+              ? "var(--gold)"
+              : g === "A"
+                ? "var(--green)"
+                : g === "B"
+                  ? "var(--blue)"
+                  : "var(--red)";
+          $("#deQuote").textContent = pick(DAY_QUOTES[g]);
+          $("#deBonus").textContent = "+" + bonus + " 怒气";
+          $("#deBtn").textContent =
+            state.day === 6 ? "看看这一周" : DAY_NAMES[state.day + 1] + "见";
+          $("#dayend").classList.remove("hidden");
+          chord();
+          save();
+        }
+
+        $("#deBtn").addEventListener("click", function () {
+          $("#dayend").classList.add("hidden");
+          // 睡一觉
+          state.bp = clamp(state.bp - 10, 0, 100);
+          state.dayStats = { mad: 0, calm: 0, sly: 0, fierce: 0, boom: 0, bestCombo: 0 };
+          state.dayFlags = {};
+          state.combo = 0;
+          state.day++;
+          state.slot = 0;
+          state.pendingChain = null;
+          if (state.day >= 7) {
+            weekEnd();
+            return;
+          }
+          startSlot();
+        });
+
+        /* ================= 每周总结 ================= */
+        function weekEnd() {
+          var w = state.weekStats;
+          var avgE = w.days ? w.energySum / w.days : 0;
+          var score = (w.quests / 7) * 40 + avgE * 0.4 + (100 - w.maxBp) * 0.2;
+          var g = gradeOf(score);
+          var bonus = 100 + w.quests * 25 + (g === "S" ? 120 : g === "A" ? 70 : g === "B" ? 35 : 0);
+          state.rage += bonus;
+
+          $("#weTitle").textContent = "第 " + state.week + " 周 · 结束";
+          $("#weTag").textContent = "主线 " + w.quests + " / 7";
+          $("#weStats").innerHTML =
+            '<div class="statrow"><span>主线完成</span><span>' +
+            w.quests +
+            " / 7</span></div>" +
+            '<div class="statrow"><span>平均精神</span><span>' +
+            Math.round(avgE) +
+            "</span></div>" +
+            '<div class="statrow"><span>最高血压</span><span>' +
+            Math.round(w.maxBp) +
+            "</span></div>" +
+            '<div class="statrow"><span>发疯次数</span><span>' +
+            w.mad +
+            " 次</span></div>";
+          $("#weGrade").textContent = g;
+          $("#weGrade").style.color =
+            g === "S"
+              ? "var(--gold)"
+              : g === "A"
+                ? "var(--green)"
+                : g === "B"
+                  ? "var(--blue)"
+                  : "var(--red)";
+          $("#weQuote").textContent = pick(WEEK_QUOTES[g]);
+          $("#weBonus").textContent = "+" + bonus + " 怒气";
+          $("#weekend").classList.remove("hidden");
+          chord();
+          save();
+        }
+
+        $("#weBtn").addEventListener("click", function () {
+          $("#weekend").classList.add("hidden");
+          state.week++;
+          state.day = 0;
+          state.slot = 0;
+          state.weekStats = { quests: 0, days: 0, mad: 0, energySum: 0, maxBp: 0 };
+          state.energy = clamp(state.energy + 30, 0, 100);
+          state.bp = clamp(state.bp - 30, 0, 100);
+          state.schedule = buildWeek();
+          save();
+          startSlot();
+        });
+
+        /* ================= 商店 ================= */
+        function titleFor() {
+          var s = state.stats;
+          if (s.mad >= 12) return "本月最佳发疯";
+          if (s.boom >= 3) return "血压管理失败者";
+          if (s.fierce >= s.calm + s.sly + 5) return "嘴上没把门的";
+          if (s.calm >= s.fierce + s.sly + 5) return "情绪稳定的成年人";
+          return "正常人（暂时）";
+        }
+        function renderShop() {
+          var box = $("#items");
+          box.innerHTML = "";
+          for (var i = 0; i < PERKS.length; i++) {
+            (function (u) {
+              var lv = state.perks[u.key];
+              var cost = Math.round(u.base * Math.pow(u.growth, lv));
+              var row = document.createElement("div");
+              row.className = "item";
+              row.innerHTML =
+                '<div class="ico">' +
+                u.ico +
+                "</div>" +
+                '<div class="meta"><div class="n">' +
+                u.name +
+                '<span class="lv">Lv.' +
+                lv +
+                "</span></div>" +
+                '<div class="d">' +
+                u.desc +
+                "</div></div>";
+              var btn = document.createElement("button");
+              btn.className = "buy";
+              btn.textContent = cost + " 怒气";
+              btn.disabled = state.rage < cost;
+              btn.addEventListener("click", function () {
+                buy(u);
+              });
+              row.appendChild(btn);
+              box.appendChild(row);
+            })(PERKS[i]);
+          }
+          $("#shopRage").textContent = "怒气 " + state.rage;
+          var s = state.stats;
+          $("#statline").textContent =
+            "称号：" +
+            titleFor() +
+            " · 第 " +
+            state.week +
+            " 周 · 已过 " +
+            s.total +
+            " 件事 · 最高连爽 ×" +
+            s.bestCombo;
+        }
+        function buy(u) {
+          var lv = state.perks[u.key];
+          var cost = Math.round(u.base * Math.pow(u.growth, lv));
+          if (state.rage < cost) return;
+          state.rage -= cost;
+          state.perks[u.key] = lv + 1;
+          tone(660, 0.1, "sine", 0.06);
+          tone(990, 0.14, "sine", 0.05);
+          buzz(10);
+          save();
+          renderHUD();
+          renderShop();
+        }
+
+        /* ================= 绑定 ================= */
+        $("#shopBtn").addEventListener("click", function () {
+          renderShop();
+          $("#shop").classList.remove("hidden");
+        });
+        $("#closeShop").addEventListener("click", function () {
+          $("#shop").classList.add("hidden");
+        });
+        $("#shop").addEventListener("click", function (e) {
+          if (e.target === $("#shop")) $("#shop").classList.add("hidden");
+        });
+
+        $("#soundBtn").addEventListener("click", function () {
+          state.muted = !state.muted;
+          this.textContent = state.muted ? "🔇" : "🔊";
+          if (!state.muted) tone(660, 0.08, "sine", 0.05);
+          save();
+        });
+
+        $("#resetBtn").addEventListener("click", function () {
+          var ok = window.confirm("从周一早上重新开始？\n（周次、怒气、工具箱都会清空）");
+          if (!ok) return;
+          var muted = state.muted;
+          state = fresh();
+          state.muted = muted;
+          state.schedule = buildWeek();
+          $("#boom").classList.add("hidden");
+          $("#dayend").classList.add("hidden");
+          $("#weekend").classList.add("hidden");
+          $("#shop").classList.add("hidden");
+          $("#lastLine").textContent = "又是周一早上六点四十。";
+          startSlot();
+          save();
+        });
+
+        $("#startBtn").addEventListener("click", function () {
+          $("#intro").classList.add("hidden");
+          state.seenIntro = true;
+          actx();
+          tone(520, 0.12, "sine", 0.05);
+          save();
+        });
+
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) save();
+        });
+
+        /* ================= 启动 ================= */
+        var had = load();
+        if (had && state.seenIntro) $("#intro").classList.add("hidden");
+        if (!state.schedule || !state.schedule.length) state.schedule = buildWeek();
+        startSlot();
+        if (had)
+          $("#lastLine").textContent =
+            "· 第 " + state.week + " 周 " + DAY_NAMES[state.day] + "，接着来。";
+      })();
+    </script>
+  </body>
+</html>
