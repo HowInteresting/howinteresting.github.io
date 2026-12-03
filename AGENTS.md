@@ -18,6 +18,7 @@
 | `/firework`、`/yanhua` | 浪漫烟花 | `src/pages/firework.vue` |
 | `/poem` | 黑板诗笺 | `src/pages/poem.vue` |
 | `/ai` | AI 助手 | `src/pages/ai.vue` |
+| `/game` | 老师憋不住了 | `src/pages/game.vue`（内嵌 `public/game.html`） |
 | 其他 | 页面走丢了 | `src/pages/notFound.vue` |
 
 ## 强制规则：页面入口必须同步到 404
