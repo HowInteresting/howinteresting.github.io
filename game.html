@@ -87,6 +87,15 @@
         white-space: nowrap;
         background: rgba(255, 209, 102, 0.1);
       }
+      #verTag {
+        font-size: 10px;
+        color: var(--dim);
+        border: 1px solid var(--line);
+        padding: 2px 6px;
+        border-radius: 99px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
       #ragetag {
         color: var(--gold);
         font-weight: 600;
@@ -663,6 +672,7 @@
       <header>
         <div id="daytag">周一 · 06:40</div>
         <div id="comboTag" class="hidden">连爽 ×2</div>
+        <span id="verTag" title="当前版本">v5.0</span>
         <div id="ragetag">怒气 <b id="rage">0</b></div>
         <button id="soundBtn" class="iconbtn" aria-label="声音">🔊</button>
         <button id="resetBtn" class="iconbtn" aria-label="重新开始">↺</button>
@@ -758,10 +768,7 @@
           岁，教龄五年，语文老师，带两个班，还当着班主任。同事说你好看，学生说你是全校最漂亮的老师——这两句话你都听腻了。
         </p>
         <p class="hint">
-          工作日一天九个时间点：<b
-            >06:40 起床 → 07:10 早饭 → 07:40 上班路上 → 08:20 上午 → 12:10 午饭 → 14:10 下午 → 17:30
-            下班 → 19:00 晚饭 → 21:00 晚上</b
-          >。偶尔 18:00 还要加班。周末另有一套时间。
+          工作日一天四个爽点：<b>08:20 上午 → 14:10 下午 → 17:30 下班 → 19:30 晚间</b>。起床、通勤、吃饭这些普通日常已经砍掉，只留能出气的事件。偶尔 18:00 还要加班。周末另有一套。
         </p>
         <p class="hint">
           每天都有<b>一条主线</b>（公开课、监考、迎检、家长投诉、准时下班、逛街、看牙……），每周从 19
@@ -784,28 +791,20 @@
         var $ = function (s) {
           return document.querySelector(s);
         };
-        var KEY = "teacher_vent_v4";
+        var KEY = "teacher_vent_v5";
 
         var DAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 
         var PLAN_WORK = [
-          { t: "06:40", key: "morning", label: "起床", pool: "morning" },
-          { t: "07:10", key: "breakfast", label: "早饭", pool: "breakfast" },
-          { t: "07:40", key: "commute", label: "上班路上", pool: "commute" },
-          { t: "08:20", key: "school", label: "上午", pool: "school" },
-          { t: "12:10", key: "lunch", label: "午饭", pool: "lunch" },
-          { t: "14:10", key: "school2", label: "下午", pool: "school" },
-          { t: "17:30", key: "offwork", label: "下班", pool: "offwork" },
-          { t: "19:00", key: "dinner", label: "晚饭", pool: "dinner" },
-          { t: "21:00", key: "night", label: "晚上", pool: "night" },
+          { t: "08:20", key: "school", label: "上午爽点", pool: "school" },
+          { t: "14:10", key: "school2", label: "下午爽点", pool: "school" },
+          { t: "17:30", key: "offwork", label: "下班爽点", pool: "fun" },
+          { t: "19:30", key: "night", label: "晚间爽点", pool: "night" },
         ];
         var PLAN_WEEKEND = [
-          { t: "09:00", key: "wmorning", label: "起床", pool: "wmorning" },
-          { t: "10:30", key: "breakfast", label: "早饭", pool: "breakfast" },
-          { t: "12:30", key: "lunch", label: "午饭", pool: "lunch" },
-          { t: "15:00", key: "out", label: "出门", pool: "out" },
-          { t: "18:30", key: "dinner", label: "晚饭", pool: "dinner" },
-          { t: "21:00", key: "night", label: "晚上", pool: "night" },
+          { t: "09:30", key: "wmorning", label: "上午爽点", pool: "fun" },
+          { t: "15:00", key: "out", label: "出门爽点", pool: "fun" },
+          { t: "19:30", key: "night", label: "晚间爽点", pool: "night" },
         ];
         var SCHOOL_WHO = { 学生: 1, 领导: 1, 学校: 1, 家长: 1, 同事: 1 };
 
@@ -6114,20 +6113,18 @@
         /* ================= 周计划 ================= */
         function makePool(name) {
           var out = [],
-            i;
-          if (name === "school") {
-            for (i = 0; i < EVENTS.length; i++)
-              if (SCHOOL_WHO[EVENTS[i].who]) out.push({ src: "L", i: i });
-          } else if (name === "night") {
-            for (i = 0; i < EVENTS.length; i++) {
-              if (EVENTS[i].who === "加班" || EVENTS[i].who === "自己" || EVENTS[i].who === "生活")
-                out.push({ src: "L", i: i });
+            i,
+            ev;
+          for (i = 0; i < EVENTS.length; i++) {
+            ev = EVENTS[i];
+            if (name === "school") {
+              if (!SCHOOL_WHO[ev.who]) continue;
+            } else if (name === "night") {
+              if (ev.who !== "加班" && ev.who !== "自己" && ev.who !== "生活") continue;
+            } else if (name === "ot") {
+              if (ev.who !== "加班" && ev.who !== "领导" && ev.who !== "同事") continue;
             }
-            for (i = 0; i < ROUTINE.length; i++)
-              if (ROUTINE[i].slot === "night") out.push({ src: "R", i: i });
-          } else {
-            for (i = 0; i < ROUTINE.length; i++)
-              if (ROUTINE[i].slot === name) out.push({ src: "R", i: i });
+            out.push({ src: "L", i: i });
           }
           return out;
         }
