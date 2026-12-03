@@ -120,10 +120,24 @@
         border-radius: 14px;
         overflow: hidden;
         border: 1px solid var(--line);
-        height: 150px;
+        height: 210px;
         background:
           radial-gradient(120% 80% at 50% 120%, rgba(255, 93, 80, 0.18), transparent 60%),
           linear-gradient(180deg, #1f3029, #14201a);
+      }
+      #fStageFx {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #fStageFx .dmg {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-weight: 800;
+        white-space: nowrap;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+        will-change: transform, opacity;
       }
       #fStage::after {
         content: "";
@@ -814,7 +828,7 @@
       <header>
         <div id="daytag">第 1 周 · 星期一</div>
         <div id="comboTag" class="hidden">连爽 ×2</div>
-        <span id="verTag" title="当前版本">v8.6</span>
+        <span id="verTag" title="当前版本">v8.7</span>
         <div id="ragetag">怒气 <b id="rage">0</b></div>
         <button id="soundBtn" class="iconbtn" aria-label="声音">🔊</button>
         <button id="resetBtn" class="iconbtn" aria-label="重新开始">↺</button>
@@ -895,7 +909,7 @@
     <div id="fight" class="overlay hidden">
       <div class="panel" id="fightPanel">
         <div class="panelhead"><b id="fTitle">发泄模式</b><span id="fRound">第 1 轮</span></div>
-        <div id="fStage"><canvas id="fightCanvas"></canvas></div>
+        <div id="fStage"><canvas id="fightCanvas"></canvas><div id="fStageFx"></div></div>
         <div id="fTarget">
           <div id="fEmoji">👔</div>
           <div>
@@ -948,6 +962,7 @@
       </div>
     </div>
 
+    <script src="three.min.js"></script>
     <script>
       (function () {
         "use strict";
@@ -5635,104 +5650,721 @@
           },
         };
 
-        /* ================= 发泄模式 · 卡通舞台 ================= */
-        // 参照 cs.html 的实时渲染循环思路：用 requestAnimationFrame 驱动一个卡通角色，
-        // 待机呼吸/眨眼，挨打时后仰+压扁+震屏+粒子，血量越低表情越怂，归零直接瘫倒。
+                /* ================= 发泄模式 · 3D 舞台 ================= */
+        // 参考 cs.html 的实时渲染循环思路，用 Three.js 搭一个可环绕的 3D 对峙场景：
+        // 拖拽转视角、滚轮/双指缩放、点击对方任意角度 = 攻击（默认暴打）。老师始终面向对方，
+        // 持当前武器挥击；对方受击有 hitstop、震屏、弹退、粒子、浮动伤害字与连打。
         var FightStage = (function () {
-          var canvas,
-            ctx,
-            w = 0,
-            h = 0,
-            dpr = 1;
+          if (typeof THREE === "undefined") {
+            return {
+              open: function () {},
+              close: function () {},
+              setTarget: function () {},
+              setWeapon: function () {},
+              setHp: function () {},
+              setDazed: function () {},
+              hit: function () {},
+              setTapHandler: function () {},
+            };
+          }
+          var renderer, scene, camera, clock;
           var active = false,
-            raf = 0,
-            last = 0,
-            t = 0;
-          var S = {
-            hp: 1, ko: false, hit: 0, shake: 0, flash: 0, dazed: 0, blink: 0, nextBlink: 2,
-            act: 0, actId: "", freeze: 0, wet: 0, combo: 0, comboTimer: 0,
-          };
+            raf = 0;
+          var teacher, enemy;
+          var weapons = {},
+            weaponIds = ["clipboard", "cup", "mop", "chair", "megaphone", "chalk"];
+          var currentWeapon = null;
+          var fxGroup;
           var particles = [];
           var texts = [];
-          var shockwaves = [];
-          var speedLines = [];
-          var target = null,
-            weapon = null,
-            bound = false,
-            tapHandler = null;
-          var TEACHER_DX = 96;
+          var raycaster = new THREE.Raycaster();
+          var ndc = new THREE.Vector2();
+          var camTarget = new THREE.Vector3(-0.7, 1.1, 0.2);
+          var sph = { radius: 6.2, theta: 0.6, phi: 1.15, tTheta: 0.6, tPhi: 1.15, tRadius: 6.2 };
+          var pointers = new Map();
+          var lastPinch = 0;
+          var S = {
+            hp: 1, ko: false, recoil: 0, act: 0, actId: "", freeze: 0,
+            shake: 0, dazed: 0, wet: 0, combo: 0, comboTimer: 0,
+          };
+          var tapHandler = null;
+          var canvas, fxEl, comboEl;
+          var readyDone = false;
+          var _v = new THREE.Vector3();
 
           function el(id) {
             return document.getElementById(id);
           }
-          function ready() {
-            if (ctx) return true;
-            canvas = el("fightCanvas");
-            if (!canvas || !canvas.getContext) return false;
-            ctx = canvas.getContext("2d");
-            if (!bound) {
-              window.addEventListener("resize", resize);
-              canvas.addEventListener("click", onCanvasClick);
-              bound = true;
-            }
-            return !!ctx;
+          function clamp(x, a, b) {
+            return x < a ? a : x > b ? b : x;
           }
-          function onCanvasClick(e) {
-            if (!active || !tapHandler) return;
-            var r = canvas.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            var px = ((e.clientX - r.left) * w) / r.width;
-            var py = ((e.clientY - r.top) * h) / r.height;
-            if (hitTest(px, py)) tapHandler();
+          function lerp(a, b, t) {
+            return a + (b - a) * t;
           }
-          // 点击人物（老师或对方）判定
-          function hitTest(px, py) {
-            var cx = w / 2;
-            var groundY = h - 20;
-            var scale = Math.min(h / 145, w / 280) * 0.96;
-            if (scale <= 0) return false;
-            var top = groundY - 118 * scale,
-              bottom = groundY + 14 * scale;
-            function inBox(x0, halfW) {
-              return px > x0 - halfW && px < x0 + halfW && py > top && py < bottom;
-            }
-            return inBox(cx, 34 * scale) || inBox(cx - TEACHER_DX * scale, 34 * scale);
-          }
+
           function resize() {
-            if (!ready()) return;
-            dpr = Math.min(2, window.devicePixelRatio || 1);
+            if (!renderer || !canvas) return;
             var r = canvas.getBoundingClientRect();
-            w = r.width || 460;
-            h = r.height || 150;
-            canvas.width = Math.max(1, Math.round(w * dpr));
-            canvas.height = Math.max(1, Math.round(h * dpr));
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            var w = Math.max(1, r.width),
+              h = Math.max(1, r.height);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
           }
+
+          /* ---------- 场景搭建 ---------- */
+          function buildLights() {
+            var hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2018, 0.85);
+            scene.add(hemi);
+            var dir = new THREE.DirectionalLight(0xfff2d8, 1.25);
+            dir.position.set(-3, 6, 4);
+            dir.castShadow = true;
+            dir.shadow.mapSize.set(1024, 1024);
+            dir.shadow.camera.near = 1;
+            dir.shadow.camera.far = 20;
+            dir.shadow.camera.left = -5;
+            dir.shadow.camera.right = 5;
+            dir.shadow.camera.top = 5;
+            dir.shadow.camera.bottom = -5;
+            dir.shadow.bias = -0.0008;
+            scene.add(dir);
+            var rim = new THREE.PointLight(0xff7a5c, 0.9, 12, 2);
+            rim.position.set(1.5, 2.6, -2);
+            scene.add(rim);
+          }
+          function buildGround() {
+            var geo = new THREE.CircleGeometry(6, 48);
+            var mat = new THREE.MeshStandardMaterial({
+              color: 0x22302a,
+              roughness: 0.95,
+              metalness: 0.0,
+            });
+            var ground = new THREE.Mesh(geo, mat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            // 一圈暖色地板边
+            var ring = new THREE.Mesh(
+              new THREE.RingGeometry(4.6, 5.2, 48),
+              new THREE.MeshBasicMaterial({ color: 0x4a2a22, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.001;
+            scene.add(ring);
+          }
+
+          function makeFace(head) {
+            var face = new THREE.Group();
+            var eyeMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.4 });
+            var eyeGeo = new THREE.SphereGeometry(0.055, 10, 8);
+            var eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+            eyeL.position.set(-0.12, 0.04, 0.285);
+            var eyeR = eyeL.clone();
+            eyeR.position.x = 0.12;
+            face.add(eyeL, eyeR);
+            // X 眼（KO）
+            var xMat = new THREE.MeshBasicMaterial({ color: 0x141414 });
+            function xEye(x) {
+              var g = new THREE.Group();
+              var b1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.02), xMat);
+              var b2 = b1.clone();
+              b2.rotation.z = Math.PI / 2;
+              g.add(b1, b2);
+              g.position.set(x, 0.04, 0.3);
+              g.visible = false;
+              return g;
+            }
+            var xL = xEye(-0.12),
+              xR = xEye(0.12);
+            face.add(xL, xR);
+            // 嘴
+            var mouth = new THREE.Mesh(
+              new THREE.BoxGeometry(0.16, 0.03, 0.02),
+              new THREE.MeshStandardMaterial({ color: 0x7a2a2a })
+            );
+            mouth.position.set(0, -0.13, 0.3);
+            face.add(mouth);
+            // 汗滴（低血量）
+            var sweat = new THREE.Mesh(
+              new THREE.SphereGeometry(0.05, 8, 6),
+              new THREE.MeshStandardMaterial({ color: 0x7fd3ff, roughness: 0.2, metalness: 0.1 })
+            );
+            sweat.position.set(0.26, 0.14, 0.12);
+            sweat.visible = false;
+            face.add(sweat);
+            head.add(face);
+            return { eyeL: eyeL, eyeR: eyeR, xL: xL, xR: xR, mouth: mouth, sweat: sweat };
+          }
+
+          function makeCharacter(cloth, skin, isTeacher) {
+            var g = new THREE.Group();
+            var clothMat = new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.6, metalness: 0.05 });
+            var skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 });
+            var darkMat = new THREE.MeshStandardMaterial({ color: 0x23302b, roughness: 0.7 });
+            // 身体
+            var body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.86, 0.44), clothMat);
+            body.position.y = 0.95;
+            body.castShadow = true;
+            g.add(body);
+            // 衣领高光
+            var collar = new THREE.Mesh(
+              new THREE.BoxGeometry(0.5, 0.1, 0.3),
+              new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, transparent: true, opacity: 0.22 })
+            );
+            collar.position.set(0, 1.34, 0);
+            g.add(collar);
+            // 腿
+            [-0.16, 0.16].forEach(function (x) {
+              var leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.22), darkMat);
+              leg.position.set(x, 0.28, 0);
+              leg.castShadow = true;
+              g.add(leg);
+            });
+            // 后臂
+            var backArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.16), clothMat);
+            backArm.position.set(-0.46, 1.0, 0);
+            backArm.castShadow = true;
+            g.add(backArm);
+            // 头
+            var head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), skinMat);
+            head.position.y = 1.78;
+            head.castShadow = true;
+            g.add(head);
+            // 头发
+            var hair = new THREE.Mesh(
+              new THREE.SphereGeometry(0.36, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+              new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 })
+            );
+            hair.position.y = 1.78;
+            g.add(hair);
+            var face = makeFace(head);
+            // 肩 + 前臂 + 手（持武器）
+            var shoulder = new THREE.Group();
+            shoulder.position.set(0.4, 1.32, 0);
+            var foreArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.16), clothMat);
+            foreArm.position.set(0.18, -0.18, 0);
+            foreArm.castShadow = true;
+            shoulder.add(foreArm);
+            var hand = new THREE.Group();
+            hand.position.set(0.34, -0.42, 0);
+            shoulder.add(hand);
+            g.add(shoulder);
+            g.userData = { face: face, hand: hand, shoulder: shoulder, head: head, basePos: g.position.clone(), vel: new THREE.Vector3() };
+            return g;
+          }
+
+          function buildChars() {
+            teacher = makeCharacter(0x2f6b6b, 0xf3c9a0, true);
+            teacher.position.set(-2.1, 0, 0.5);
+            teacher.userData.basePos.copy(teacher.position);
+            scene.add(teacher);
+            enemy = makeCharacter(0x4a6a8c, 0xf3c9a0, false);
+            enemy.position.set(0.8, 0, 0);
+            enemy.userData.basePos.copy(enemy.position);
+            scene.add(enemy);
+            fxGroup = new THREE.Group();
+            scene.add(fxGroup);
+          }
+
+          /* ---------- 武器（3D 道具） ---------- */
+          function mat(color, rough) {
+            return new THREE.MeshStandardMaterial({ color: color, roughness: rough == null ? 0.6 : rough, metalness: 0.1 });
+          }
+          function buildWeaponMesh(id) {
+            var g = new THREE.Group();
+            var add = function (mesh, x, y, z) {
+              mesh.position.set(x, y, z);
+              mesh.castShadow = true;
+              g.add(mesh);
+              return mesh;
+            };
+            if (id === "clipboard") {
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.05), mat(0xc9934f)));
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.02), mat(0xe8e2d0)), 0, 0, 0.04);
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.04), mat(0x8a8a8a)), 0, 0.3, 0.02);
+            } else if (id === "cup") {
+              add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.34, 18), mat(0x7fc4dd, 0.35)));
+              add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 18), mat(0xdfe9ee)), 0, 0.2, 0);
+            } else if (id === "mop") {
+              add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 10), mat(0x9a6533)), 0, 0.1, 0);
+              var head = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.1, 0.22, 12), mat(0xc9d6a8, 0.9));
+              add(head, 0, -0.32, 0);
+            } else if (id === "chair") {
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), mat(0xb06a3a)), 0, 0.05, 0);
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.06), mat(0xb06a3a)), 0, 0.28, -0.18);
+              [-0.2, 0.2].forEach(function (x) {
+                [-0.15, 0.15].forEach(function (z) {
+                  add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), mat(0x8a5228)), x, -0.13, z);
+                });
+              });
+            } else if (id === "megaphone") {
+              var cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 18), mat(0xe8b64a, 0.4));
+              cone.rotation.z = -Math.PI / 2;
+              add(cone, 0.05, 0, 0);
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.1), mat(0xb8862f)), -0.18, 0, 0);
+            } else {
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.1), mat(0x5c6b63)));
+              add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.1), mat(0xe6e6e6)), 0, 0.12, 0);
+            }
+            g.visible = false;
+            return g;
+          }
+          function buildWeapons() {
+            weaponIds.forEach(function (id) {
+              var w = buildWeaponMesh(id);
+              weapons[id] = w;
+              teacher.userData.hand.add(w);
+            });
+          }
+          function showWeapon(id) {
+            currentWeapon = id;
+            weaponIds.forEach(function (wid) {
+              weapons[wid].visible = wid === id;
+            });
+          }
+
+          /* ---------- 动作道具 ---------- */
+          var props = {};
+          function buildProps() {
+            // 垃圾桶
+            var can = new THREE.Group();
+            var canBody = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.42, 0.34, 0.8, 18),
+              mat(0x3f7a5c)
+            );
+            canBody.position.y = 0.4;
+            canBody.castShadow = true;
+            can.add(canBody);
+            var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 18), mat(0x2f5f47));
+            lid.position.y = 0.85;
+            can.add(lid);
+            can.visible = false;
+            props.can = can;
+            scene.add(can);
+            // 投影屏幕
+            var screen = new THREE.Group();
+            var panel = new THREE.Mesh(
+              new THREE.BoxGeometry(0.9, 0.55, 0.04),
+              new THREE.MeshStandardMaterial({ color: 0x101820, emissive: 0x3a2a00, emissiveIntensity: 0.6 })
+            );
+            panel.position.set(0, 2.4, -0.6);
+            screen.add(panel);
+            for (var i = 0; i < 3; i++) {
+              var line = new THREE.Mesh(
+                new THREE.BoxGeometry(0.6 - i * 0.12, 0.04, 0.01),
+                new THREE.MeshBasicMaterial({ color: 0xffd166 })
+              );
+              line.position.set(0, 2.5 - i * 0.12, -0.57);
+              screen.add(line);
+            }
+            screen.visible = false;
+            props.screen = screen;
+            scene.add(screen);
+            // 光束
+            var beam = new THREE.Mesh(
+              new THREE.ConeGeometry(0.5, 2.4, 18, 1, true),
+              new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+            );
+            beam.rotation.x = Math.PI;
+            beam.position.set(0, 1.3, -0.6);
+            beam.visible = false;
+            props.beam = beam;
+            scene.add(beam);
+            // 小丑帽
+            var hat = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 16), mat(0xe85a6a));
+            hat.position.set(0, 2.2, 0);
+            hat.visible = false;
+            props.hat = hat;
+            enemy.add(hat);
+          }
+
+          /* ---------- 粒子池 ---------- */
+          var PARTICLE_MAX = 70;
+          function buildParticlePool() {
+            var geo = new THREE.IcosahedronGeometry(0.06, 0);
+            for (var i = 0; i < PARTICLE_MAX; i++) {
+              var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+              m.visible = false;
+              fxGroup.add(m);
+              particles.push({ mesh: m, life: 0, age: 0, vel: new THREE.Vector3(), col: 0xffffff });
+            }
+          }
+          function spawnParticles(pos, kind, count) {
+            var baseCol = 0xffd166;
+            if (kind === "water") baseCol = 0x7fd3ff;
+            else if (kind === "chalk") baseCol = 0xeeeeee;
+            else if (kind === "paper") baseCol = 0xfff8e0;
+            for (var i = 0; i < count; i++) {
+              var p = null;
+              for (var j = 0; j < PARTICLE_MAX; j++) {
+                if (!particles[j].mesh.visible) {
+                  p = particles[j];
+                  break;
+                }
+              }
+              if (!p) break;
+              p.mesh.visible = true;
+              p.mesh.position.copy(pos);
+              p.vel.set((Math.random() - 0.5) * 3, Math.random() * 2.4 + 0.6, (Math.random() - 0.5) * 3);
+              p.life = 0.5 + Math.random() * 0.45;
+              p.age = 0;
+              p.col = Math.random() < 0.5 ? baseCol : 0xff8a5c;
+              p.mesh.material.color.setHex(p.col);
+              p.mesh.scale.setScalar(0.6 + Math.random() * 1.1);
+            }
+          }
+
+          /* ---------- 浮动伤害字（HTML 叠层） ---------- */
+          function spawnText(world, text, size, color) {
+            var div = document.createElement("div");
+            div.className = "dmg";
+            div.textContent = text;
+            div.style.fontSize = size + "px";
+            div.style.color = color;
+            fxEl.appendChild(div);
+            texts.push({ el: div, world: world.clone(), vy: -1.6, life: 0.95, age: 0, size: size, color: color });
+          }
+          function clearTexts() {
+            texts.forEach(function (t) {
+              if (t.el.parentNode) t.el.parentNode.removeChild(t.el);
+            });
+            texts.length = 0;
+            if (comboEl) comboEl.style.display = "none";
+          }
+
+          /* ---------- 表情 ---------- */
+          function updateFace() {
+            var f = enemy.userData.face;
+            var recoil = S.recoil;
+            var hurt = recoil > 0.35;
+            f.eyeL.visible = !S.ko && !hurt;
+            f.eyeR.visible = !S.ko && !hurt;
+            f.xL.visible = S.ko;
+            f.xR.visible = S.ko;
+            // 眼睛大小
+            var es = S.ko ? 1 : hurt ? 0.2 : S.hp < 0.3 ? 1.5 : 1;
+            f.eyeL.scale.set(1, es, 1);
+            f.eyeR.scale.set(1, es, 1);
+            // 嘴
+            f.mouth.scale.set(1, S.ko || hurt ? 2.4 : 1, 1);
+            f.mouth.position.y = S.ko || hurt ? -0.1 : -0.13;
+            // 汗滴
+            f.sweat.visible = !S.ko && S.hp < 0.3;
+            if (f.sweat.visible) f.sweat.position.y = 0.14 + Math.sin(performance.now() * 0.006) * 0.04;
+          }
+
+          /* ---------- 相机：球面环绕 + 阻尼 ---------- */
+          function updateCamera(dt) {
+            sph.theta = lerp(sph.theta, sph.tTheta, 1 - Math.pow(0.001, dt));
+            sph.phi = lerp(sph.phi, sph.tPhi, 1 - Math.pow(0.001, dt));
+            sph.radius = lerp(sph.radius, sph.tRadius, 1 - Math.pow(0.001, dt));
+            var r = sph.radius,
+              th = sph.theta,
+              ph = sph.phi;
+            var x = camTarget.x + r * Math.sin(ph) * Math.cos(th);
+            var y = camTarget.y + r * Math.cos(ph);
+            var z = camTarget.z + r * Math.sin(ph) * Math.sin(th);
+            // 震屏
+            if (S.shake > 0) {
+              x += (Math.random() - 0.5) * S.shake * 0.25;
+              y += (Math.random() - 0.5) * S.shake * 0.18;
+              z += (Math.random() - 0.5) * S.shake * 0.25;
+            }
+            camera.position.set(x, y, z);
+            camera.lookAt(camTarget);
+          }
+
+          /* ---------- 命中与动作 ---------- */
+          function pKind(id) {
+            if (id === "cup" || id === "water") return "water";
+            if (id === "chalk") return "chalk";
+            if (id === "clipboard") return "paper";
+            return "star";
+          }
+          function enemyHeadWorld(out) {
+            return enemy.localToWorld(out.set(0, 1.78, 0));
+          }
+          function hit(dmg, actionId) {
+            S.recoil = 1;
+            S.shake = 1;
+            S.freeze = 0.07;
+            S.actId = actionId || "beat";
+            S.act = 1;
+            S.combo += 1;
+            S.comboTimer = 1.2;
+            if (S.actId === "water") S.wet = 1;
+            var head = enemyHeadWorld(new THREE.Vector3());
+            spawnParticles(head, pKind(currentWeapon), 10);
+            // 浮动字
+            var crit = Math.random() < 0.22;
+            var labels = {
+              face: ["啪！", "正中面门！"],
+              beat: ["嘭！", "结结实实！", "痛快！"],
+              trash: ["闷！", "桶里反省！"],
+              prank: ["嘿嘿！", "出糗了！"],
+              expose: ["社死！", "都看见了！"],
+              water: ["哗啦！", "清醒点！"],
+            };
+            var pool = (labels[S.actId] || ["啪！"]).concat(crit ? ["暴击！"] : []);
+            var txt = (crit ? "暴击 " : "") + (dmg || 0) + "  " + pool[(Math.random() * pool.length) | 0];
+            spawnText(head.clone().add(new THREE.Vector3(0, 0.3, 0)), txt, crit ? 26 : 18, crit ? "#ff5d50" : "#ffd166");
+            // 弹退方向：teacher -> enemy
+            var dir = new THREE.Vector3().subVectors(enemy.position, teacher.position).setY(0).normalize();
+            enemy.userData.vel.addScaledVector(dir, 0.7);
+          }
+
+          /* ---------- 主循环 ---------- */
+          function updateWorld(dt) {
+            // 状态衰减
+            S.recoil = Math.max(0, S.recoil - dt * 3.2);
+            S.shake = Math.max(0, S.shake - dt * 3.6);
+            S.act = Math.max(0, S.act - dt * 2.0);
+            S.wet = Math.max(0, S.wet - dt * 0.25);
+            S.comboTimer = Math.max(0, S.comboTimer - dt);
+            if (S.comboTimer <= 0) S.combo = 0;
+
+            // 老师面向对方；对方面向相机
+            teacher.lookAt(enemy.position.x, teacher.position.y, enemy.position.z);
+            if (!S.ko) enemy.lookAt(camera.position.x, enemy.position.y, camera.position.z);
+
+            // 动作进度
+            var p = S.act > 0 ? 1 - S.act : 0;
+            var acting = S.act > 0;
+            var pulse = acting ? Math.sin(p * Math.PI) : 0;
+
+            // 老师前冲 + 武器挥动
+            var tOff = new THREE.Vector3().subVectors(enemy.position, teacher.position).setY(0).normalize().multiplyScalar(pulse * 0.6);
+            teacher.position.copy(teacher.userData.basePos).add(tOff);
+            // 肩臂挥动
+            var sh = teacher.userData.shoulder;
+            if (acting) {
+              var swing;
+              if (p < 0.3) swing = 0.9 - (p / 0.3) * 2.2; // 抬
+              else if (p < 0.7) swing = -1.3 + ((p - 0.3) / 0.4) * 3.4; // 砸
+              else swing = 2.1 - ((p - 0.7) / 0.3) * 2.1; // 收
+              sh.rotation.x = swing;
+            } else {
+              sh.rotation.x = 0.5;
+            }
+            // 泼水：杯子倾斜
+            if (acting && S.actId === "water") {
+              sh.rotation.x = 0.5 - pulse * 1.4;
+            }
+
+            // 扔脸上：武器脱手飞出
+            if (acting && S.actId === "face") {
+              var w = weapons[currentWeapon];
+              var fp = clamp((p - 0.15) / 0.6, 0, 1);
+              if (fp > 0 && w) {
+                var handWorld = new THREE.Vector3();
+                teacher.userData.hand.getWorldPosition(handWorld);
+                var targetHead = enemyHeadWorld(new THREE.Vector3());
+                w.parent = scene;
+                w.position.copy(handWorld).lerp(targetHead, fp);
+                w.position.y += Math.sin(fp * Math.PI) * 0.8;
+                w.rotation.z = fp * 8;
+                if (fp >= 1) {
+                  // 命中后回到手上
+                  w.parent = teacher.userData.hand;
+                  w.position.set(0, 0, 0);
+                  w.rotation.set(0, 0, 0);
+                }
+              }
+            } else if (currentWeapon && weapons[currentWeapon] && weapons[currentWeapon].parent !== teacher.userData.hand) {
+              var w2 = weapons[currentWeapon];
+              w2.parent = teacher.userData.hand;
+              w2.position.set(0, 0, 0);
+              w2.rotation.set(0, 0, 0);
+            }
+
+            // 对方弹退弹簧
+            var ev = enemy.userData.vel;
+            enemy.position.add(ev.clone().multiplyScalar(dt * 6));
+            ev.multiplyScalar(0.82);
+            enemy.position.lerp(enemy.userData.basePos, 0.12);
+            // 受击倾斜
+            var lean = -S.recoil * 0.35 + (S.ko ? -1.3 : 0);
+            enemy.rotation.z = lean;
+            if (S.ko) {
+              enemy.position.y = lerp(enemy.position.y, -0.35, 0.12);
+            } else {
+              enemy.position.y = lerp(enemy.position.y, 0, 0.2);
+            }
+            // 按垃圾桶下沉
+            if (acting && S.actId === "trash") {
+              enemy.position.y -= Math.sin(p * Math.PI) * 0.5;
+            }
+
+            // 道具显隐
+            var aId = S.actId;
+            var showProps = acting;
+            props.can.visible = showProps && aId === "trash";
+            props.can.position.copy(enemy.userData.basePos);
+            props.screen.visible = showProps && aId === "expose";
+            props.beam.visible = showProps && aId === "expose";
+            props.screen.position.set(enemy.position.x, 0, enemy.position.z);
+            props.beam.position.set(enemy.position.x, 1.3, enemy.position.z - 0.2);
+            props.hat.visible = (showProps && aId === "prank") || (S.hp < 0.3 && !S.ko && S.actId === "prank" && S.comboTimer > 0);
+            // 泼水后对方泛蓝湿光
+            var em = S.wet > 0 ? S.wet * 0.5 : 0;
+            enemy.traverse(function (o) {
+              if (o.isMesh && o.material && o.material.emissive) o.material.emissive.setRGB(0, 0, em);
+            });
+
+            // 粒子
+            for (var i = 0; i < particles.length; i++) {
+              var pp = particles[i];
+              if (!pp.mesh.visible) continue;
+              pp.age += dt;
+              if (pp.age >= pp.life) {
+                pp.mesh.visible = false;
+                continue;
+              }
+              pp.vel.y -= 9 * dt;
+              pp.mesh.position.addScaledVector(pp.vel, dt);
+            }
+            // 浮动字
+            var r = canvas.getBoundingClientRect();
+            for (var ti = texts.length - 1; ti >= 0; ti--) {
+              var tx = texts[ti];
+              tx.age += dt;
+              if (tx.age >= tx.life) {
+                if (tx.el.parentNode) tx.el.parentNode.removeChild(tx.el);
+                texts.splice(ti, 1);
+                continue;
+              }
+              tx.world.y += tx.vy * dt;
+              _v.copy(tx.world).project(camera);
+              if (_v.z > 1) {
+                tx.el.style.display = "none";
+              } else {
+                tx.el.style.display = "block";
+                var sx = (_v.x * 0.5 + 0.5) * r.width;
+                var sy = (-_v.y * 0.5 + 0.5) * r.height;
+                var grow = 1 + Math.min(tx.age / 0.1, 1) * 0.6;
+                var op = Math.min(1, (1 - tx.age / tx.life) * 1.8);
+                tx.el.style.left = sx + "px";
+                tx.el.style.top = sy + "px";
+                tx.el.style.opacity = op;
+                tx.el.style.transform = "translate(-50%,-50%) scale(" + grow + ")";
+              }
+            }
+            // 连打
+            if (S.combo >= 2) {
+              if (!comboEl) {
+                comboEl = document.createElement("div");
+                comboEl.style.cssText = "position:absolute;top:6px;left:50%;transform:translateX(-50%);font-weight:800;color:#ffd166;text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap;";
+                fxEl.appendChild(comboEl);
+              }
+              comboEl.style.display = "block";
+              comboEl.style.fontSize = (18 + Math.min(S.combo, 16)) + "px";
+              comboEl.style.opacity = Math.min(1, S.comboTimer / 0.4);
+              comboEl.textContent = "连打  x" + S.combo;
+            } else if (comboEl) {
+              comboEl.style.display = "none";
+            }
+
+            updateFace();
+          }
+
+          function loop() {
+            if (!active) return;
+            var dt = Math.min(0.05, clock.getDelta());
+            if (S.freeze > 0) {
+              S.freeze -= dt; // 命中停顿：世界冻结，只渲染
+            } else {
+              updateWorld(dt);
+            }
+            updateCamera(dt);
+            renderer.render(scene, camera);
+            raf = requestAnimationFrame(loop);
+          }
+
+          /* ---------- 交互：拖拽环绕 + 点击拾取 ---------- */
+          function onPointerDown(e) {
+            if (!active) return;
+            pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointers.size === 2) {
+              var pts = Array.from(pointers.values());
+              lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            }
+          }
+          function onPointerMove(e) {
+            if (!active) return;
+            if (!pointers.has(e.pointerId)) return;
+            var prev = pointers.get(e.pointerId);
+            var dx = e.clientX - prev.x,
+              dy = e.clientY - prev.y;
+            pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointers.size >= 2) {
+              var pts = Array.from(pointers.values());
+              var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              if (lastPinch > 0) sph.tRadius = clamp(sph.tRadius + (lastPinch - d) * 0.012, 3.5, 10);
+              lastPinch = d;
+              return;
+            }
+            sph.tTheta -= dx * 0.006;
+            sph.tPhi = clamp(sph.tPhi + dy * 0.006, 0.25, Math.PI / 2 - 0.05);
+          }
+          function onPointerUp(e) {
+            if (!active) return;
+            var was = pointers.has(e.pointerId) ? pointers.get(e.pointerId) : null;
+            pointers.delete(e.pointerId);
+            if (pointers.size < 2) lastPinch = 0;
+            // 判定是否为点击（几乎没拖动）
+            if (was && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 7) {
+              tryHit(e);
+            }
+          }
+          function onWheel(e) {
+            if (!active) return;
+            e.preventDefault();
+            sph.tRadius = clamp(sph.tRadius + e.deltaY * 0.004, 3.5, 10);
+          }
+          function tryHit(e) {
+            var r = canvas.getBoundingClientRect();
+            ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+            ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+            raycaster.setFromCamera(ndc, camera);
+            var hits = raycaster.intersectObjects([enemy, teacher], true);
+            if (hits.length > 0 && tapHandler) tapHandler();
+          }
+
+          /* ---------- 对外接口（与旧 2D 版保持一致） ---------- */
           function open(tg) {
             if (!ready()) return;
-            target = tg || null;
-            weapon = null;
-            S.hp = 1;
-            S.ko = false;
-            S.hit = 0;
-            S.shake = 0;
-            S.flash = 0;
-            S.dazed = 0;
-            S.blink = 0;
-            S.nextBlink = 2;
-            S.act = 0;
-            S.actId = "";
-            S.freeze = 0;
-            S.wet = 0;
-            S.combo = 0;
-            S.comboTimer = 0;
-            particles.length = 0;
-            texts.length = 0;
-            shockwaves.length = 0;
-            speedLines.length = 0;
-            t = 0;
-            last = 0;
+            // 重置
+            S.hp = 1; S.ko = false; S.recoil = 0; S.act = 0; S.actId = ""; S.freeze = 0;
+            S.shake = 0; S.dazed = 0; S.wet = 0; S.combo = 0; S.comboTimer = 0;
+            teacher.position.copy(teacher.userData.basePos);
+            teacher.rotation.set(0, 0, 0);
+            teacher.userData.vel.set(0, 0, 0);
+            teacher.userData.shoulder.rotation.x = 0.5;
+            enemy.position.copy(enemy.userData.basePos);
+            enemy.rotation.set(0, 0, 0);
+            enemy.position.y = 0;
+            enemy.userData.vel.set(0, 0, 0);
+            // 对方颜色随目标
+            var col = (tg && tg.color) ? new THREE.Color(tg.color) : new THREE.Color(0x4a6a8c);
+            enemy.traverse(function (o) {
+              if (o.isMesh && o.material && o.material.color) {
+                // 只染身体：颜色与默认老师色不同的那层
+              }
+            });
+            // 简化：给身体与后臂换色
+            enemy.children.forEach(function (c) {
+              if (c.isMesh && c.material && c.material.color && c.geometry && c.geometry.type === "BoxGeometry") {
+                var sz = c.geometry.parameters;
+                if (sz.width > 0.5 && sz.height > 0.5) c.material.color.copy(col); // 身体
+                else if (sz.width < 0.2 && sz.height > 0.4) c.material.color.copy(col); // 臂
+              }
+            });
+            enemy.userData.baseColor = col;
+            particles.forEach(function (p) { p.mesh.visible = false; });
+            clearTexts();
+            props.can.visible = props.screen.visible = props.beam.visible = props.hat.visible = false;
             resize();
+            clock.getDelta();
             if (!active) {
               active = true;
               raf = requestAnimationFrame(loop);
@@ -5742,1050 +6374,59 @@
             active = false;
             if (raf) cancelAnimationFrame(raf);
             raf = 0;
+            clearTexts();
           }
           function setTarget(tg) {
-            target = tg || null;
+            open(tg);
           }
           function setWeapon(wp) {
-            weapon = wp || null;
+            if (wp && wp.id) showWeapon(wp.id);
           }
           function setHp(r) {
-            S.hp = Math.max(0, Math.min(1, r));
+            S.hp = clamp(r, 0, 1);
             S.ko = S.hp <= 0;
           }
-          function setDazed(d) {
-            S.dazed = Math.max(0, Math.min(1, d));
+          function setDazed() {}
+          function setTapHandler(fn) {
+            tapHandler = fn || null;
           }
 
-          function pKind() {
-            var id = weapon && weapon.id;
-            if (id === "cup" || id === "water") return "water";
-            if (id === "chalk") return "chalk";
-            if (id === "clipboard") return "paper";
-            if (id === "megaphone") return "note";
-            if (id === "mop") return "swipe";
-            return "star";
-          }
-          function hit(dmg, actionId) {
-            S.hit = 1;
-            S.shake = 1;
-            S.flash = 1;
-            S.freeze = 0.07; // 命中停顿：短暂冻结，让打击有重量
-            S.dazed = Math.min(1, S.dazed + 0.35);
-            S.actId = actionId || "beat";
-            S.act = 1;
-            if (S.blink > -0.1) S.blink = 0;
-            // 连打
-            S.combo += 1;
-            S.comboTimer = 1.1;
-            if (S.actId === "water") S.wet = 1;
-            var cx = w / 2,
-              cy = h * 0.46;
-            var kind = pKind();
-            var n = 7 + ((Math.random() * 6) | 0);
-            for (var i = 0; i < n; i++) {
-              var a = Math.random() * Math.PI * 2;
-              var sp = 50 + Math.random() * 140;
-              particles.push({
-                x: cx,
-                y: cy,
-                vx: Math.cos(a) * sp,
-                vy: Math.sin(a) * sp - 40,
-                life: 0.5 + Math.random() * 0.45,
-                age: 0,
-                size: 2 + Math.random() * 4,
-                kind: kind,
-                col: Math.random() < 0.5 ? "#ffd166" : "#ff8a5c",
-                rot: Math.random() * Math.PI * 2,
-                vr: (Math.random() - 0.5) * 9,
-              });
-            }
-            // 冲击波 + 速度线：冲击感
-            shockwaves.push({ x: cx, y: cy, r: 6, age: 0, life: 0.42 });
-            for (var sl = 0; sl < 7; sl++) {
-              speedLines.push({
-                x: cx + (Math.random() - 0.5) * 120,
-                y: cy + (Math.random() - 0.5) * 60,
-                len: 30 + Math.random() * 50,
-                ang: (Math.random() - 0.5) * 0.6,
-                life: 0.28,
-                age: 0,
-              });
-            }
-            // 浮动伤害字 + 爽感文案
-            var crit = Math.random() < 0.22;
-            var labels = {
-              face: ["啪！", "正中面门！", "贴脸了！"],
-              beat: ["嘭！", "结结实实！", "痛快！"],
-              trash: ["闷！", "桶里反省！"],
-              prank: ["嘿嘿！", "出糗了！"],
-              expose: ["社死！", "都看见了！"],
-              water: ["哗啦！", "清醒点！"],
-            };
-            var pool = labels[S.actId] || ["啪！"];
-            if (crit) pool = pool.concat(["暴击！", "爽翻！"]);
-            var txt = pool[(Math.random() * pool.length) | 0];
-            texts.push({
-              text: (crit ? "暴击 " : "") + (dmg || 0) + "  " + txt,
-              x: cx + (Math.random() - 0.5) * 20,
-              y: cy - 18,
-              vy: -70 - Math.random() * 30,
-              vx: (Math.random() - 0.5) * 40,
-              life: 0.95,
-              age: 0,
-              size: crit ? 22 : 16,
-              color: crit ? "#ff5d50" : "#ffd166",
-            });
+          function bindEvents() {
+            canvas.addEventListener("pointerdown", onPointerDown);
+            canvas.addEventListener("pointermove", onPointerMove);
+            window.addEventListener("pointerup", onPointerUp);
+            canvas.addEventListener("wheel", onWheel, { passive: false });
+            window.addEventListener("resize", resize);
           }
 
-          function loop(ts) {
-            if (!active) return;
-            if (!last) last = ts;
-            var dt = Math.min(0.05, (ts - last) / 1000);
-            last = ts;
-            if (S.freeze > 0) {
-              S.freeze -= dt; // 命中停顿：冻结世界，只绘制
-            } else {
-              t += dt;
-              S.hit = Math.max(0, S.hit - dt * 4);
-              S.shake = Math.max(0, S.shake - dt * 3.6);
-              S.flash = Math.max(0, S.flash - dt * 5);
-              S.dazed = Math.max(0, S.dazed - dt * 0.22);
-              S.act = Math.max(0, S.act - dt * 1.7);
-              S.wet = Math.max(0, S.wet - dt * 0.35);
-              S.comboTimer = Math.max(0, S.comboTimer - dt);
-              if (S.comboTimer <= 0) S.combo = 0;
-              if (S.blink > -0.12) {
-                S.blink -= dt;
-                if (S.blink <= -0.12) S.nextBlink = 1.8 + Math.random() * 3.2;
-              } else {
-                S.nextBlink -= dt;
-                if (S.nextBlink <= 0) S.blink = 0.12;
-              }
-              for (var i = particles.length - 1; i >= 0; i--) {
-                var p = particles[i];
-                p.age += dt;
-                if (p.age >= p.life) {
-                  particles.splice(i, 1);
-                  continue;
-                }
-                p.vy += 280 * dt;
-                p.x += p.vx * dt;
-                p.y += p.vy * dt;
-                p.rot += p.vr * dt;
-              }
-              for (var ti = texts.length - 1; ti >= 0; ti--) {
-                var tx = texts[ti];
-                tx.age += dt;
-                if (tx.age >= tx.life) {
-                  texts.splice(ti, 1);
-                  continue;
-                }
-                tx.vy += 60 * dt;
-                tx.x += tx.vx * dt;
-                tx.y += tx.vy * dt;
-              }
-              for (var si = shockwaves.length - 1; si >= 0; si--) {
-                var sw = shockwaves[si];
-                sw.age += dt;
-                if (sw.age >= sw.life) {
-                  shockwaves.splice(si, 1);
-                  continue;
-                }
-                sw.r += 260 * dt;
-              }
-              for (var li = speedLines.length - 1; li >= 0; li--) {
-                speedLines[li].age += dt;
-                if (speedLines[li].age >= speedLines[li].life) speedLines.splice(li, 1);
-              }
+          function ready() {
+            if (readyDone) return true;
+            canvas = el("fightCanvas");
+            fxEl = el("fStageFx");
+            if (!canvas) return false;
+            try {
+              renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
+            } catch (err) {
+              return false;
             }
-            draw();
-            raf = requestAnimationFrame(loop);
-          }
-
-          function roundRect(x, y, ww, hh, r) {
-            if (ctx.roundRect) {
-              ctx.beginPath();
-              ctx.roundRect(x, y, ww, hh, r);
-              return;
-            }
-            ctx.beginPath();
-            ctx.moveTo(x + r, y);
-            ctx.arcTo(x + ww, y, x + ww, y + hh, r);
-            ctx.arcTo(x + ww, y + hh, x, y + hh, r);
-            ctx.arcTo(x, y + hh, x, y, r);
-            ctx.arcTo(x, y, x + ww, y, r);
-            ctx.closePath();
-          }
-
-          function drawStar(cx, cy, r, color) {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            for (var i = 0; i < 5; i++) {
-              var a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-              var a2 = a + Math.PI / 5;
-              ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-              ctx.lineTo(Math.cos(a2) * r * 0.45, Math.sin(a2) * r * 0.45);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-          }
-
-          function drawParticle(p) {
-            var k = 1 - p.age / p.life;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.globalAlpha = Math.max(0, k);
-            var s = p.size * (0.6 + k * 0.6);
-            if (p.kind === "water") {
-              ctx.fillStyle = "#7fd3ff";
-              ctx.beginPath();
-              ctx.arc(0, 0, s, 0, Math.PI * 2);
-              ctx.fill();
-            } else if (p.kind === "chalk") {
-              ctx.fillStyle = "rgba(230,230,230,.92)";
-              ctx.fillRect(-s, -s * 0.5, s * 2, s);
-            } else if (p.kind === "paper") {
-              ctx.fillStyle = "#fff8e0";
-              ctx.strokeStyle = "#cdbf8a";
-              ctx.lineWidth = 1;
-              ctx.fillRect(-s, -s * 0.7, s * 2, s * 1.4);
-              ctx.strokeRect(-s, -s * 0.7, s * 2, s * 1.4);
-            } else if (p.kind === "note") {
-              ctx.fillStyle = "#ffd166";
-              ctx.font = s * 3 + "px sans-serif";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText("♪", 0, 0);
-            } else if (p.kind === "swipe") {
-              ctx.strokeStyle = "#fff";
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.moveTo(-s * 2, 0);
-              ctx.quadraticCurveTo(0, -s, s * 2, 0);
-              ctx.stroke();
-            } else {
-              drawStar(0, 0, s, p.col);
-            }
-            ctx.restore();
-          }
-
-          function faceParams() {
-            if (S.ko) return { eyes: "x", mouth: "tongue", brow: "down", sweat: false };
-            if (S.hit > 0.45) return { eyes: "shut", mouth: "open", brow: "up", sweat: false };
-            if (S.hp > 0.6) return { eyes: "angry", mouth: "frown", brow: "down", sweat: false };
-            if (S.hp > 0.3) return { eyes: "nervous", mouth: "wavy", brow: "up", sweat: true };
-            return { eyes: "wide", mouth: "open", brow: "up", sweat: true };
-          }
-
-          function drawFace(hx, hy, hr, s) {
-            var p = faceParams();
-            var eyeY = hy - hr * 0.05;
-            var eyeDX = hr * 0.38;
-            ctx.save();
-            ctx.translate(hx, hy);
-            ctx.lineCap = "round";
-            // 眉毛
-            ctx.strokeStyle = "#2a2a2a";
-            ctx.lineWidth = 3 * s;
-            if (p.brow === "down") {
-              ctx.beginPath();
-              ctx.moveTo(-eyeDX - 6 * s, -hr * 0.28);
-              ctx.lineTo(-eyeDX + 6 * s, -hr * 0.18);
-              ctx.stroke();
-              ctx.beginPath();
-              ctx.moveTo(eyeDX + 6 * s, -hr * 0.28);
-              ctx.lineTo(eyeDX - 6 * s, -hr * 0.18);
-              ctx.stroke();
-            } else {
-              ctx.beginPath();
-              ctx.moveTo(-eyeDX - 6 * s, -hr * 0.18);
-              ctx.lineTo(-eyeDX + 6 * s, -hr * 0.28);
-              ctx.stroke();
-              ctx.beginPath();
-              ctx.moveTo(eyeDX + 6 * s, -hr * 0.18);
-              ctx.lineTo(eyeDX - 6 * s, -hr * 0.28);
-              ctx.stroke();
-            }
-            // 眼睛
-            var blink = S.blink > -0.12 && S.blink < 0;
-            ctx.strokeStyle = "#1b2a24";
-            ctx.fillStyle = "#1b2a24";
-            ctx.lineWidth = 2.5 * s;
-            if (p.eyes === "x" || (S.hit > 0.55 && Math.random() < 0.12)) {
-              var ex = hr * 0.16;
-              [-eyeDX, eyeDX].forEach(function (x) {
-                ctx.beginPath();
-                ctx.moveTo(x - ex, eyeY - ex);
-                ctx.lineTo(x + ex, eyeY + ex);
-                ctx.moveTo(x + ex, eyeY - ex);
-                ctx.lineTo(x - ex, eyeY + ex);
-                ctx.stroke();
-              });
-            } else if (p.eyes === "wide") {
-              [-eyeDX, eyeDX].forEach(function (x) {
-                ctx.beginPath();
-                ctx.arc(x, eyeY, hr * 0.16, 0, Math.PI * 2);
-                ctx.fill();
-              });
-            } else if (p.eyes === "shut" || blink) {
-              [-eyeDX, eyeDX].forEach(function (x) {
-                ctx.beginPath();
-                ctx.arc(x, eyeY, hr * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
-                ctx.stroke();
-              });
-            } else {
-              ctx.beginPath();
-              ctx.arc(-eyeDX, eyeY, hr * 0.12, 0, Math.PI * 2);
-              ctx.fill();
-              var r2 = p.eyes === "nervous" ? hr * 0.17 : hr * 0.12;
-              ctx.beginPath();
-              ctx.arc(eyeDX, eyeY, r2, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            // 嘴
-            ctx.lineWidth = 3 * s;
-            ctx.strokeStyle = "#1b2a24";
-            var my = hy + hr * 0.34;
-            if (p.mouth === "frown") {
-              ctx.beginPath();
-              ctx.arc(0, my + hr * 0.18, hr * 0.28, 1.15 * Math.PI, 1.85 * Math.PI);
-              ctx.stroke();
-            } else if (p.mouth === "open") {
-              ctx.beginPath();
-              ctx.ellipse(0, my, hr * 0.16, hr * 0.22, 0, 0, Math.PI * 2);
-              ctx.fillStyle = "#7a2a2a";
-              ctx.fill();
-              ctx.stroke();
-            } else if (p.mouth === "tongue") {
-              ctx.beginPath();
-              ctx.ellipse(0, my, hr * 0.2, hr * 0.16, 0, 0, Math.PI * 2);
-              ctx.fillStyle = "#7a2a2a";
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#e85a6a";
-              ctx.beginPath();
-              ctx.ellipse(0, my + hr * 0.08, hr * 0.09, hr * 0.12, 0, 0, Math.PI * 2);
-              ctx.fill();
-            } else {
-              ctx.beginPath();
-              ctx.moveTo(-hr * 0.2, my);
-              ctx.quadraticCurveTo(-hr * 0.1, my - 4 * s, 0, my);
-              ctx.quadraticCurveTo(hr * 0.1, my + 4 * s, hr * 0.2, my);
-              ctx.stroke();
-            }
-            // 汗滴
-            if (p.sweat) {
-              ctx.fillStyle = "#7fd3ff";
-              ctx.strokeStyle = "#3a8dbf";
-              ctx.lineWidth = 1.5 * s;
-              ctx.beginPath();
-              ctx.moveTo(hr * 0.7, -hr * 0.3);
-              ctx.bezierCurveTo(hr * 0.95, -hr * 0.1, hr * 0.95, hr * 0.1, hr * 0.7, hr * 0.25);
-              ctx.bezierCurveTo(hr * 0.5, hr * 0.1, hr * 0.5, -hr * 0.1, hr * 0.7, -hr * 0.3);
-              ctx.fill();
-              ctx.stroke();
-            }
-            ctx.restore();
-          }
-
-          // 手里的家伙，画在老师手上
-          function drawWeaponIcon(id, x, y, s, rot) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(rot || 0);
-            ctx.lineJoin = "round";
-            ctx.lineCap = "round";
-            var ink = "#1b2a24";
-            ctx.strokeStyle = ink;
-            ctx.lineWidth = Math.max(1, 2 * s);
-            if (id === "clipboard") {
-              ctx.fillStyle = "#c9934f";
-              roundRect(-8 * s, -24 * s, 16 * s, 32 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#e8e2d0";
-              roundRect(-6 * s, -20 * s, 12 * s, 24 * s, 1.5 * s);
-              ctx.fill();
-              ctx.fillStyle = "#8a8a8a";
-              roundRect(-5 * s, -26 * s, 10 * s, 4 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-            } else if (id === "cup") {
-              ctx.fillStyle = "#7fc4dd";
-              roundRect(-7 * s, -22 * s, 14 * s, 28 * s, 4 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#dfe9ee";
-              roundRect(-8 * s, -26 * s, 16 * s, 6 * s, 3 * s);
-              ctx.fill();
-              ctx.stroke();
-            } else if (id === "mop") {
-              ctx.strokeStyle = "#9a6533";
-              ctx.lineWidth = Math.max(2, 3.5 * s);
-              ctx.beginPath();
-              ctx.moveTo(0, 8 * s);
-              ctx.lineTo(0, -18 * s);
-              ctx.stroke();
-              ctx.strokeStyle = "#9fb27a";
-              ctx.lineWidth = Math.max(1.5, 2.5 * s);
-              for (var mi = -2; mi <= 2; mi++) {
-                ctx.beginPath();
-                ctx.moveTo(0, -18 * s);
-                ctx.lineTo(mi * 5 * s, -30 * s + Math.abs(mi) * 2 * s);
-                ctx.stroke();
-              }
-              ctx.fillStyle = "#c9d6a8";
-              ctx.beginPath();
-              ctx.arc(0, -18 * s, 5 * s, 0, Math.PI * 2);
-              ctx.fill();
-            } else if (id === "chair") {
-              ctx.fillStyle = "#b06a3a";
-              roundRect(-9 * s, -22 * s, 18 * s, 7 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-              roundRect(-9 * s, -38 * s, 4 * s, 17 * s, 1.5 * s);
-              ctx.fill();
-              ctx.stroke();
-              roundRect(5 * s, -38 * s, 4 * s, 17 * s, 1.5 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.strokeStyle = ink;
-              ctx.beginPath();
-              ctx.moveTo(-7 * s, -15 * s);
-              ctx.lineTo(-7 * s, -4 * s);
-              ctx.moveTo(7 * s, -15 * s);
-              ctx.lineTo(7 * s, -4 * s);
-              ctx.stroke();
-            } else if (id === "megaphone") {
-              ctx.fillStyle = "#e8b64a";
-              ctx.beginPath();
-              ctx.moveTo(-4 * s, -6 * s);
-              ctx.lineTo(12 * s, -16 * s);
-              ctx.lineTo(14 * s, 0);
-              ctx.lineTo(-4 * s, 4 * s);
-              ctx.closePath();
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#b8862f";
-              roundRect(-8 * s, -8 * s, 5 * s, 14 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-            } else {
-              ctx.fillStyle = "#5c6b63";
-              roundRect(-10 * s, -14 * s, 20 * s, 10 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#e6e6e6";
-              roundRect(-10 * s, -18 * s, 20 * s, 5 * s, 2 * s);
-              ctx.fill();
-              ctx.stroke();
-            }
-            ctx.restore();
-          }
-
-          // 挥动角度：先抬手，再砸下去，最后收势
-          function swingAngle(p) {
-            if (p <= 0) return 0.45;
-            if (p < 0.3) return 0.45 - (p / 0.3) * 2.0;
-            if (p < 0.7) return -1.55 + ((p - 0.3) / 0.4) * 3.6;
-            return 2.05 - ((p - 0.7) / 0.3) * 1.6;
-          }
-
-          // 主角（老师）站在左边，手里一直拿着当前武器
-          function drawTeacher(cx, groundY, s) {
-            var skin = "#f3c9a0",
-              ink = "#1b2a24",
-              cloth = "#2f6b6b";
-            var ap = S.act > 0 ? 1 - S.act : 0;
-            var acting = S.act > 0;
-            var pulse = acting ? Math.sin(ap * Math.PI) : 0;
-            var restX = cx - TEACHER_DX * s;
-            var bx = restX + pulse * 16 * s;
-            var bob = Math.sin(t * 1.8 + 0.6) * 1.4 * s;
-            // 压扁拉伸：蓄力拉长→命中压扁→回正，动作更有弹性
-            var ssx = 1,
-              ssy = 1;
-            if (acting) {
-              if (ap < 0.3) {
-                var k0 = ap / 0.3;
-                ssx = 1 - 0.12 * k0;
-                ssy = 1 + 0.12 * k0;
-              } else if (ap < 0.7) {
-                var k1 = (ap - 0.3) / 0.4;
-                ssx = 0.88 + 0.28 * k1;
-                ssy = 1.12 - 0.28 * k1;
-              } else {
-                var k2 = (ap - 0.7) / 0.3;
-                ssx = 1.16 - 0.16 * k2;
-                ssy = 0.84 + 0.16 * k2;
-              }
-            }
-            // 冲刺残影
-            if (pulse > 0.25) {
-              for (var gh = 0; gh < 2; gh++) {
-                ctx.save();
-                ctx.globalAlpha = 0.16 - gh * 0.06;
-                ctx.translate(bx - (gh + 1) * 12 * s, groundY - bob);
-                ctx.fillStyle = cloth;
-                roundRect(-18 * s, -44 * s, 36 * s, 44 * s, 12 * s);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(0, -58 * s, 22 * s, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-              }
-            }
-            // 落脚尘土
-            if (acting && pulse > 0.55) {
-              ctx.save();
-              ctx.globalAlpha = (pulse - 0.55) * 1.2;
-              ctx.fillStyle = "#cbb89a";
-              for (var du = 0; du < 4; du++) {
-                ctx.beginPath();
-                ctx.arc(bx - 18 * s + du * 12 * s, groundY, (2 + (du % 2)) * s, 0, Math.PI * 2);
-                ctx.fill();
-              }
-              ctx.restore();
-            }
-
-            ctx.save();
-            ctx.globalAlpha = 0.3;
-            ctx.fillStyle = "#000";
-            ctx.beginPath();
-            ctx.ellipse(restX + pulse * 16 * s, groundY + 2, 32 * s, 8 * s, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            ctx.save();
-            ctx.translate(bx, groundY - bob);
-            ctx.scale(ssx, ssy);
-            ctx.lineJoin = "round";
-            ctx.lineCap = "round";
-            ctx.strokeStyle = ink;
-            ctx.lineWidth = 2.4 * s;
-
-            var bw = 36 * s,
-              bh = 44 * s,
-              hr = 22 * s;
-            // 腿
-            ctx.fillStyle = "#23302b";
-            roundRect(-bw / 2 + 5 * s, -2 * s, 10 * s, 4 * s, 3 * s);
-            ctx.fill();
-            ctx.stroke();
-            roundRect(bw / 2 - 15 * s, -2 * s, 10 * s, 4 * s, 3 * s);
-            ctx.fill();
-            ctx.stroke();
-            // 身体
-            roundRect(-bw / 2, -bh, bw, bh, 12 * s);
-            ctx.fillStyle = cloth;
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = "rgba(255,255,255,.2)";
-            roundRect(-bw / 2 + 3 * s, -bh + 3 * s, bw - 6 * s, 6 * s, 3 * s);
-            ctx.fill();
-            // 后手
-            roundRect(-bw / 2 - 7 * s, -bh + 16 * s, 8 * s, 20 * s, 4 * s);
-            ctx.fillStyle = cloth;
-            ctx.fill();
-            ctx.stroke();
-
-            // 前手：持武器
-            var sx0 = bw / 2 - 3 * s,
-              sy0 = -bh + 15 * s;
-            var handX = sx0 + 15 * s,
-              handY = sy0 - 10 * s - pulse * 8 * s;
-            ctx.strokeStyle = cloth;
-            ctx.lineWidth = 7 * s;
-            ctx.beginPath();
-            ctx.moveTo(sx0, sy0);
-            ctx.lineTo(handX, handY);
-            ctx.stroke();
-
-            // 头
-            var hy = -bh - hr * 0.6;
-            ctx.beginPath();
-            ctx.arc(0, hy, hr, 0, Math.PI * 2);
-            ctx.fillStyle = skin;
-            ctx.fill();
-            ctx.lineWidth = 2.4 * s;
-            ctx.strokeStyle = ink;
-            ctx.stroke();
-            // 头发
-            ctx.beginPath();
-            ctx.arc(0, hy, hr, Math.PI * 1.02, Math.PI * 1.98);
-            ctx.lineTo(hr * 0.92, hy - hr * 0.16);
-            ctx.lineTo(-hr * 0.92, hy - hr * 0.16);
-            ctx.closePath();
-            ctx.fillStyle = "#2a2a2a";
-            ctx.fill();
-            ctx.stroke();
-            // 眼睛（盯着右边）
-            ctx.fillStyle = ink;
-            [-hr * 0.3, hr * 0.28].forEach(function (ex) {
-              ctx.beginPath();
-              ctx.arc(ex, hy - hr * 0.02, hr * 0.11, 0, Math.PI * 2);
-              ctx.fill();
-            });
-            // 发力时怒眉 + 青筋
-            if (acting) {
-              ctx.lineWidth = 2.4 * s;
-              ctx.strokeStyle = ink;
-              ctx.beginPath();
-              ctx.moveTo(-hr * 0.5, hy - hr * 0.22);
-              ctx.lineTo(-hr * 0.1, hy - hr * 0.12);
-              ctx.moveTo(hr * 0.1, hy - hr * 0.14);
-              ctx.lineTo(hr * 0.5, hy - hr * 0.24);
-              ctx.stroke();
-              ctx.strokeStyle = "#c0453a";
-              ctx.lineWidth = 1.6 * s;
-              ctx.beginPath();
-              ctx.moveTo(hr * 0.55, hy - hr * 0.35);
-              ctx.lineTo(hr * 0.7, hy - hr * 0.2);
-              ctx.lineTo(hr * 0.62, hy - hr * 0.1);
-              ctx.stroke();
-            }
-            // 嘴：发力时咬紧
-            ctx.lineWidth = 2.2 * s;
-            ctx.beginPath();
-            if (acting) {
-              ctx.moveTo(-hr * 0.22, hy + hr * 0.42);
-              ctx.lineTo(hr * 0.3, hy + hr * 0.38);
-            } else {
-              ctx.moveTo(-hr * 0.16, hy + hr * 0.4);
-              ctx.quadraticCurveTo(hr * 0.06, hy + hr * 0.5, hr * 0.26, hy + hr * 0.4);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            // 武器
-            var wid = weapon && weapon.id;
-            if (!wid) return;
-            var wx = bx + handX,
-              wy = groundY - bob + handY;
-            if (acting && S.actId === "face") {
-              var fp = Math.max(0, Math.min(1, (ap - 0.15) / 0.6));
-              if (fp <= 0) {
-                drawWeaponIcon(wid, wx, wy, s, 0.35);
-              } else {
-                var ex = cx + 6 * s,
-                  ey = groundY - 76 * s;
-                var fx = wx + (ex - wx) * fp;
-                var fy = wy + (ey - wy) * fp - Math.sin(fp * Math.PI) * 30 * s;
-                drawWeaponIcon(wid, fx, fy, s, fp * 9);
-              }
-            } else {
-              var wrot = acting ? swingAngle(ap) : 0.45;
-              if (acting && S.actId === "water") wrot = 0.45 - pulse * 1.5;
-              drawWeaponIcon(wid, wx, wy, s, wrot);
-            }
-          }
-
-          // 动作作用到对方身上的特效
-          function drawActionFx(cx, groundY, s) {
-            if (S.act <= 0) return;
-            var p = 1 - S.act;
-            var cy = groundY - 72 * s;
-            if (S.actId === "water") {
-              ctx.save();
-              ctx.globalAlpha = 0.85 * (1 - p * 0.5);
-              ctx.strokeStyle = "#7fd3ff";
-              ctx.lineWidth = 3 * s;
-              ctx.lineCap = "round";
-              ctx.beginPath();
-              ctx.moveTo(cx - 44 * s, cy - 46 * s);
-              ctx.quadraticCurveTo(cx - 28 * s, cy - 22 * s, cx - 4 * s, cy - 6 * s);
-              ctx.stroke();
-              ctx.fillStyle = "#bfeaff";
-              ctx.beginPath();
-              ctx.arc(cx - 3 * s, cy - 4 * s, (5 + p * 9) * s, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-            } else if (S.actId === "expose") {
-              ctx.save();
-              ctx.globalAlpha = 0.42 * (1 - p);
-              ctx.fillStyle = "#ffe9a8";
-              ctx.beginPath();
-              ctx.moveTo(cx - 66 * s, cy - 6 * s);
-              ctx.lineTo(cx - 16 * s, cy - 44 * s);
-              ctx.lineTo(cx - 16 * s, cy + 10 * s);
-              ctx.closePath();
-              ctx.fill();
-              ctx.globalAlpha = 0.9;
-              ctx.fillStyle = "#101820";
-              ctx.strokeStyle = "#ffd166";
-              ctx.lineWidth = 1.5 * s;
-              roundRect(cx - 2 * s, cy - 56 * s, 32 * s, 20 * s, 3 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#ffd166";
-              for (var ei = 0; ei < 3; ei++) ctx.fillRect(cx + 2 * s, cy - 52 * s + ei * 5 * s, (18 - ei * 4) * s, 2 * s);
-              ctx.restore();
-            } else if (S.actId === "prank") {
-              ctx.save();
-              // 小丑帽
-              ctx.fillStyle = "#e85a6a";
-              ctx.strokeStyle = "#1b2a24";
-              ctx.lineWidth = 1.8 * s;
-              ctx.beginPath();
-              ctx.moveTo(cx - 12 * s, cy - 20 * s);
-              ctx.lineTo(cx, cy - 44 * s);
-              ctx.lineTo(cx + 12 * s, cy - 20 * s);
-              ctx.closePath();
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#ffd166";
-              ctx.beginPath();
-              ctx.arc(cx, cy - 45 * s, 3.5 * s, 0, Math.PI * 2);
-              ctx.fill();
-              // 飘落彩纸
-              for (var ci = 0; ci < 5; ci++) {
-                var ca = t * 2 + ci * 1.7;
-                ctx.globalAlpha = Math.max(0, 1 - p) * 0.9;
-                ctx.fillStyle = ci % 2 ? "#ffd166" : "#7fd3ff";
-                ctx.fillRect(cx - 30 * s + Math.sin(ca) * 16 * s + ci * 12 * s, cy - 30 * s + ((p * 60 + ci * 9) % 50) * s, 4 * s, 7 * s);
-              }
-              ctx.restore();
-            } else if (S.actId === "trash") {
-              ctx.save();
-              ctx.fillStyle = "#3f7a5c";
-              ctx.strokeStyle = "#1b2a24";
-              ctx.lineWidth = 2 * s;
-              roundRect(cx - 17 * s, groundY - 30 * s, 34 * s, 30 * s, 4 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = "#2f5f47";
-              roundRect(cx - 20 * s, groundY - 34 * s, 40 * s, 6 * s, 3 * s);
-              ctx.fill();
-              ctx.stroke();
-              ctx.strokeStyle = "rgba(255,255,255,.25)";
-              ctx.lineWidth = 1.5 * s;
-              for (var ti = -1; ti <= 1; ti++) {
-                ctx.beginPath();
-                ctx.moveTo(cx + ti * 9 * s, groundY - 26 * s);
-                ctx.lineTo(cx + ti * 9 * s, groundY - 6 * s);
-                ctx.stroke();
-              }
-              ctx.restore();
-            } else if (S.actId === "beat" || S.actId === "face") {
-              ctx.save();
-              ctx.globalAlpha = 0.75 * (1 - p);
-              ctx.strokeStyle = "#fff";
-              ctx.lineWidth = 2.5 * s;
-              ctx.lineCap = "round";
-              for (var bi = 0; bi < 2; bi++) {
-                ctx.beginPath();
-                ctx.arc(cx - 18 * s, cy + 6 * s, (22 + bi * 9 + p * 10) * s, -0.6, 0.7);
-                ctx.stroke();
-              }
-              ctx.restore();
-            }
-          }
-
-          function drawChar() {
-            var cx = w / 2;
-            var groundY = h - 20;
-            var scale = Math.min(h / 145, w / 280) * 0.96;
-            if (scale <= 0) return;
-            var bodyColor = (target && target.color) || "#555";
-            var skin = "#f3c9a0";
-            var ink = "#1b2a24";
-
-            // 影子
-            ctx.save();
-            ctx.globalAlpha = 0.35;
-            ctx.fillStyle = "#000";
-            ctx.beginPath();
-            ctx.ellipse(cx, groundY + 2, 46 * scale * (S.ko ? 1.3 : 1), 10 * scale, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            var bob = Math.sin(t * 2.4) * 2.2;
-            var sway = Math.sin(t * 1.5) * 0.03;
-            var recoil = S.hit;
-            var tx = -26 * recoil * scale;
-            var rot =
-              sway -
-              0.4 * recoil +
-              (S.ko ? -1.25 : 0) +
-              (S.hp < 0.3 && !S.ko ? (Math.random() - 0.5) * 0.05 : 0);
-            var sy = S.ko ? 22 * scale : bob * scale * (1 - recoil * 0.5);
-            // 受击瞬间往上弹一下，更有打击感
-            var hop = S.hit > 0 ? Math.sin(S.hit * Math.PI) * 9 * scale : 0;
-            // 被按进垃圾桶时往下沉
-            var dip =
-              S.act > 0 && S.actId === "trash" ? Math.sin((1 - S.act) * Math.PI) * 14 * scale : 0;
-            var sx = 1 + 0.18 * recoil,
-              sy2 = 1 - 0.1 * recoil;
-            if (S.ko) {
-              sx = 1.15;
-              sy2 = 0.8;
-            }
-
-            ctx.save();
-            ctx.translate(cx + tx, groundY - sy + dip - hop);
-            ctx.rotate(rot);
-            ctx.scale(sx, sy2);
-            ctx.lineJoin = "round";
-            ctx.lineCap = "round";
-            ctx.strokeStyle = ink;
-            ctx.lineWidth = 3 * scale;
-
-            var bw = 46 * scale,
-              bh = 54 * scale;
-            roundRect(-bw / 2, -bh, bw, bh, 16 * scale);
-            ctx.fillStyle = bodyColor;
-            ctx.fill();
-            ctx.stroke();
-            // 衣领高光
-            ctx.fillStyle = "rgba(255,255,255,.18)";
-            roundRect(-bw / 2 + 4 * scale, -bh + 4 * scale, bw - 8 * scale, 8 * scale, 4 * scale);
-            ctx.fill();
-            // 手臂
-            var armY = -bh + 20 * scale;
-            roundRect(-bw / 2 - 10 * scale, armY, 10 * scale, 28 * scale, 5 * scale);
-            ctx.fillStyle = bodyColor;
-            ctx.fill();
-            ctx.stroke();
-            roundRect(bw / 2, armY, 10 * scale, 28 * scale, 5 * scale);
-            ctx.fillStyle = bodyColor;
-            ctx.fill();
-            ctx.stroke();
-            // 脚
-            roundRect(-bw / 2 + 6 * scale, -2 * scale, 12 * scale, 4 * scale, 3 * scale);
-            ctx.fillStyle = "#2b3a34";
-            ctx.fill();
-            ctx.stroke();
-            roundRect(bw / 2 - 18 * scale, -2 * scale, 12 * scale, 4 * scale, 3 * scale);
-            ctx.fillStyle = "#2b3a34";
-            ctx.fill();
-            ctx.stroke();
-
-            // 头
-            var hr = 30 * scale;
-            var hy = -bh - hr * 0.55;
-            ctx.beginPath();
-            ctx.arc(0, hy, hr, 0, Math.PI * 2);
-            ctx.fillStyle = skin;
-            ctx.fill();
-            ctx.stroke();
-            // 头发
-            ctx.beginPath();
-            ctx.arc(0, hy, hr, Math.PI * 1.05, Math.PI * 1.95);
-            ctx.lineTo(hr * 0.9, hy - hr * 0.2);
-            ctx.lineTo(-hr * 0.9, hy - hr * 0.2);
-            ctx.closePath();
-            ctx.fillStyle = "#2a2a2a";
-            ctx.fill();
-            ctx.stroke();
-
-            drawFace(0, hy, hr, scale);
-            ctx.restore();
-
-            // 被打懵的转圈星星
-            if (S.dazed > 0.05 && !S.ko) {
-              for (var i = 0; i < 3; i++) {
-                var a = t * 3 + (i * Math.PI * 2) / 3;
-                var rr = hr * 1.5;
-                drawStar(
-                  cx + tx + Math.cos(a) * rr,
-                  groundY - sy + hy + Math.sin(a) * rr * 0.6,
-                  5 * scale,
-                  "#ffd166",
-                );
-              }
-            }
-
-            var headX = cx + tx;
-            var headY = groundY - sy + dip - hop + hy;
-            // 命中星爆
-            if (S.hit > 0.2) {
-              var ha = 1 - S.hit;
-              ctx.save();
-              ctx.globalAlpha = ha;
-              drawStar(headX, headY, (8 + ha * 14) * scale, "#fff8e0");
-              ctx.translate(headX, headY);
-              ctx.rotate(0.4);
-              drawStar(0, 0, (6 + ha * 10) * scale, "#ffd166");
-              ctx.restore();
-            }
-            // 被泼湿：湿身反光 + 持续滴水
-            if (S.wet > 0.05 && !S.ko) {
-              ctx.save();
-              ctx.globalAlpha = S.wet;
-              ctx.strokeStyle = "rgba(180,220,255,.9)";
-              ctx.lineWidth = 2 * scale;
-              ctx.beginPath();
-              ctx.arc(headX - hr * 0.35, headY - hr * 0.45, hr * 0.5, Math.PI * 1.1, Math.PI * 1.6);
-              ctx.stroke();
-              ctx.fillStyle = "rgba(127,211,255,.85)";
-              for (var wd = 0; wd < 3; wd++) {
-                var dy = (t * 55 + wd * 26) % 70;
-                ctx.beginPath();
-                ctx.ellipse(
-                  headX - 10 * scale + wd * 10 * scale,
-                  headY + hr * 0.6 + dy,
-                  1.6 * scale,
-                  3 * scale,
-                  0,
-                  0,
-                  Math.PI * 2
-                );
-                ctx.fill();
-              }
-              ctx.restore();
-            }
-            // 血量低：苍蝇绕头 + 眼泪 + 鼻涕泡，更狼狈解压
-            if (S.hp < 0.3 && S.hp > 0 && !S.ko) {
-              ctx.save();
-              for (var fi = 0; fi < 2; fi++) {
-                var fa = t * 5 + fi * Math.PI;
-                var ffx = headX + Math.cos(fa) * hr * 1.5;
-                var ffy = headY - hr * 0.3 + Math.sin(fa) * hr * 0.5;
-                ctx.fillStyle = "#2a2a2a";
-                ctx.beginPath();
-                ctx.arc(ffx, ffy, 2 * scale, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = "rgba(255,255,255,.7)";
-                ctx.lineWidth = 1 * scale;
-                ctx.beginPath();
-                ctx.ellipse(ffx - 3 * scale, ffy - 2 * scale, 3 * scale, 1.5 * scale, -0.4, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.ellipse(ffx + 3 * scale, ffy - 2 * scale, 3 * scale, 1.5 * scale, 0.4, 0, Math.PI * 2);
-                ctx.stroke();
-              }
-              ctx.fillStyle = "#7fd3ff";
-              ctx.globalAlpha = 0.85;
-              ctx.beginPath();
-              ctx.ellipse(
-                headX - hr * 0.32,
-                headY + hr * 0.25 + ((t * 30) % 16) * scale,
-                1.5 * scale,
-                2.6 * scale,
-                0,
-                0,
-                Math.PI * 2
-              );
-              ctx.fill();
-              ctx.beginPath();
-              ctx.ellipse(
-                headX + hr * 0.3,
-                headY + hr * 0.28 + ((t * 30 + 8) % 16) * scale,
-                1.5 * scale,
-                2.6 * scale,
-                0,
-                0,
-                Math.PI * 2
-              );
-              ctx.fill();
-              ctx.globalAlpha = 0.75;
-              ctx.fillStyle = "rgba(220,240,255,.85)";
-              ctx.strokeStyle = "#3a8dbf";
-              ctx.lineWidth = 1.2 * scale;
-              var bubble = 4 + Math.abs(Math.sin(t * 3)) * 4;
-              ctx.beginPath();
-              ctx.arc(headX + hr * 0.05, headY + hr * 0.5, bubble * scale, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
-
-          function draw() {
-            if (!ctx) return;
-            ctx.clearRect(0, 0, w, h);
-            ctx.save();
-            if (S.shake > 0)
-              ctx.translate((Math.random() - 0.5) * S.shake * 12, (Math.random() - 0.5) * S.shake * 8);
-            var cx0 = w / 2;
-            var groundY0 = h - 20;
-            var sc0 = Math.min(h / 145, w / 280) * 0.96;
-            drawTeacher(cx0, groundY0, sc0);
-            drawChar();
-            drawActionFx(cx0, groundY0, sc0);
-            for (var i = 0; i < particles.length; i++) drawParticle(particles[i]);
-            // 冲击波环
-            for (var si = 0; si < shockwaves.length; si++) {
-              var sw = shockwaves[si];
-              var k = 1 - sw.age / sw.life;
-              ctx.save();
-              ctx.globalAlpha = k * 0.8;
-              ctx.strokeStyle = "#fff";
-              ctx.lineWidth = 3 * k + 1;
-              ctx.beginPath();
-              ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.globalAlpha = k * 0.35;
-              ctx.strokeStyle = "#ffd166";
-              ctx.beginPath();
-              ctx.arc(sw.x, sw.y, sw.r * 0.7, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.restore();
-            }
-            // 速度线
-            ctx.save();
-            ctx.lineCap = "round";
-            for (var li = 0; li < speedLines.length; li++) {
-              var ln = speedLines[li];
-              var lk = 1 - ln.age / ln.life;
-              ctx.globalAlpha = lk * 0.7;
-              ctx.strokeStyle = "#fff";
-              ctx.lineWidth = 2 * lk + 0.5;
-              ctx.save();
-              ctx.translate(ln.x, ln.y);
-              ctx.rotate(ln.ang);
-              ctx.beginPath();
-              ctx.moveTo(-ln.len / 2, 0);
-              ctx.lineTo(ln.len / 2, 0);
-              ctx.stroke();
-              ctx.restore();
-            }
-            ctx.restore();
-            // 浮动伤害字
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            for (var ti = 0; ti < texts.length; ti++) {
-              var tx = texts[ti];
-              var tk = 1 - tx.age / tx.life;
-              var grow = 1 + Math.min(tx.age / 0.12, 1) * 0.5;
-              ctx.save();
-              ctx.globalAlpha = Math.min(1, tk * 1.6);
-              ctx.translate(tx.x, tx.y);
-              ctx.scale(grow, grow);
-              ctx.font = "bold " + tx.size + "px sans-serif";
-              ctx.lineWidth = 4;
-              ctx.strokeStyle = "rgba(0,0,0,.6)";
-              ctx.strokeText(tx.text, 0, 0);
-              ctx.fillStyle = tx.color;
-              ctx.fillText(tx.text, 0, 0);
-              ctx.restore();
-            }
-            // 连打计数
-            if (S.combo >= 2 && S.comboTimer > 0) {
-              var cp = Math.min(1, S.comboTimer / 0.3);
-              ctx.save();
-              ctx.globalAlpha = cp;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.font = "bold " + (20 + Math.min(S.combo, 20)) + "px sans-serif";
-              ctx.lineWidth = 5;
-              ctx.strokeStyle = "rgba(0,0,0,.55)";
-              ctx.fillStyle = "#ffd166";
-              var ctext = "连打  x" + S.combo;
-              ctx.strokeText(ctext, w / 2, 26);
-              ctx.fillText(ctext, w / 2, 26);
-              ctx.restore();
-            }
-            if (S.flash > 0) {
-              ctx.fillStyle = "rgba(255,255,255," + S.flash * 0.45 + ")";
-              ctx.fillRect(0, 0, w, h);
-            }
-            ctx.restore();
+            renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x16201a);
+            scene.fog = new THREE.Fog(0x16201a, 7, 16);
+            camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+            clock = new THREE.Clock();
+            buildLights();
+            buildGround();
+            buildChars();
+            buildWeapons();
+            buildProps();
+            buildParticlePool();
+            showWeapon("clipboard");
+            bindEvents();
+            readyDone = true;
+            return true;
           }
 
           return {
@@ -6796,9 +6437,7 @@
             setHp: setHp,
             setDazed: setDazed,
             hit: hit,
-            setTapHandler: function (fn) {
-              tapHandler = fn || null;
-            },
+            setTapHandler: setTapHandler,
           };
         })();
 
