@@ -153,8 +153,78 @@
         display: block;
         width: 100%;
         height: 100%;
-        cursor: pointer;
-        touch-action: manipulation;
+        cursor: grab;
+        touch-action: none;
+      }
+      #fightCanvas:active {
+        cursor: grabbing;
+      }
+      /* 战斗全屏：让 3D 舞台尽量大 */
+      #fight {
+        align-items: stretch;
+        padding: 0;
+        background: rgba(4, 10, 8, 0.92);
+      }
+      #fight #fightPanel {
+        max-width: none;
+        max-height: none;
+        width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+        margin: 0;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        box-shadow: none;
+        animation: none;
+        overflow: hidden;
+      }
+      #fight #fStage {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+        margin: 2px 0 8px;
+      }
+      #fight #fHpTrack {
+        flex: 0 0 auto;
+        height: 10px;
+      }
+      #fight #fLog {
+        max-height: 54px;
+        margin: 4px 0;
+        padding: 6px 10px;
+        font-size: 12px;
+        line-height: 1.4;
+        overflow-y: auto;
+      }
+      #fight .flabel {
+        margin: 6px 0 4px;
+        font-size: 10px;
+      }
+      #fight .fbtn {
+        padding: 7px 5px;
+        font-size: 11px;
+        border-radius: 9px;
+      }
+      #fight #fTarget {
+        margin-bottom: 6px;
+      }
+      #fight #fName {
+        font-size: 14px;
+      }
+      #fight #fMeta {
+        font-size: 10px;
+      }
+      #fight #fFoot {
+        margin-top: 8px;
+        gap: 6px;
+      }
+      #fight #fFoot .wide {
+        padding: 9px;
+        font-size: 13px;
+      }
+      #fight .panelhead {
+        margin-bottom: 8px;
       }
       #fHpTrack {
         height: 10px;
@@ -828,7 +898,7 @@
       <header>
         <div id="daytag">第 1 周 · 星期一</div>
         <div id="comboTag" class="hidden">连爽 ×2</div>
-        <span id="verTag" title="当前版本">v8.7</span>
+        <span id="verTag" title="当前版本">v8.8</span>
         <div id="ragetag">怒气 <b id="rage">0</b></div>
         <button id="soundBtn" class="iconbtn" aria-label="声音">🔊</button>
         <button id="resetBtn" class="iconbtn" aria-label="重新开始">↺</button>
@@ -6284,6 +6354,9 @@
           function onPointerDown(e) {
             if (!active) return;
             pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            try {
+              canvas.setPointerCapture(e.pointerId);
+            } catch (_) {}
             if (pointers.size === 2) {
               var pts = Array.from(pointers.values());
               lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -6306,8 +6379,14 @@
             sph.tTheta -= dx * 0.006;
             sph.tPhi = clamp(sph.tPhi + dy * 0.006, 0.25, Math.PI / 2 - 0.05);
           }
+          function releasePointer(e) {
+            try {
+              canvas.releasePointerCapture(e.pointerId);
+            } catch (_) {}
+          }
           function onPointerUp(e) {
             if (!active) return;
+            releasePointer(e);
             var was = pointers.has(e.pointerId) ? pointers.get(e.pointerId) : null;
             pointers.delete(e.pointerId);
             if (pointers.size < 2) lastPinch = 0;
@@ -6315,6 +6394,11 @@
             if (was && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 7) {
               tryHit(e);
             }
+          }
+          function onPointerCancel(e) {
+            releasePointer(e);
+            pointers.delete(e.pointerId);
+            if (pointers.size < 2) lastPinch = 0;
           }
           function onWheel(e) {
             if (!active) return;
@@ -6395,6 +6479,7 @@
             canvas.addEventListener("pointerdown", onPointerDown);
             canvas.addEventListener("pointermove", onPointerMove);
             window.addEventListener("pointerup", onPointerUp);
+            window.addEventListener("pointercancel", onPointerCancel);
             canvas.addEventListener("wheel", onWheel, { passive: false });
             window.addEventListener("resize", resize);
           }
