@@ -23,27 +23,6 @@
 // 游戏清单：新增游戏时在这里追加一项，并同步 src/main.js 路由与 AGENTS.md
 const games = [
   {
-    path: "/game-pacman",
-    title: "吃豆人",
-    tag: "街机",
-    desc: "经典街机吃豆人，吃掉豆子躲开幽灵，一关关闯下去。",
-    accent: "#facc15",
-  },
-  {
-    path: "/game-cyber-aquarium",
-    title: "赛博养鱼",
-    tag: "养成",
-    desc: "在赛博霓虹鱼缸里养鱼，投喂、清洁、购置新鱼，慢慢经营你的水族箱。",
-    accent: "#38bdf8",
-  },
-  {
-    path: "/game-chime-valley",
-    title: "风铃谷的四季",
-    tag: "经营",
-    desc: "回到山谷老屋，种田、钓鱼、结识村民、收集四季精灵，过一段慢节奏的田园生活。",
-    accent: "#a3e635",
-  },
-  {
     path: "/game-drysland",
     title: "旱地孤岛",
     tag: "解谜",
@@ -84,6 +63,27 @@ const games = [
     tag: "模拟",
     desc: "五百多种材质的落沙模拟，燃烧、爆炸、化学反应随心实验。",
     accent: "#fbbf24",
+  },
+  {
+    path: "/game-pacman",
+    title: "吃豆人",
+    tag: "街机",
+    desc: "经典街机吃豆人，吃掉豆子躲开幽灵，一关关闯下去。",
+    accent: "#facc15",
+  },
+  {
+    path: "/game-cyber-aquarium",
+    title: "赛博养鱼",
+    tag: "养成",
+    desc: "在赛博霓虹鱼缸里养鱼，投喂、清洁、购置新鱼，慢慢经营你的水族箱。",
+    accent: "#38bdf8",
+  },
+  {
+    path: "/game-chime-valley",
+    title: "风铃谷的四季",
+    tag: "经营",
+    desc: "复古风像素小游戏，回到山谷老屋，种田、钓鱼、结识村民、收集四季精灵，过一段慢节奏的田园生活。",
+    accent: "#a3e635",
   },
   {
     path: "/game-teacher",
