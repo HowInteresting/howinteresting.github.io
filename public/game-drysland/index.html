@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#79b2c3" />
+
+    <title>旱地孤岛</title>
+    <meta
+      property="description"
+      content="旋转地块，修复河流的走向，让干旱的岛屿重获生机！"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="旱地孤岛" />
+    <meta property="og:site_name" content="旱地孤岛" />
+    <meta
+      property="og:description"
+      content="旋转地块，修复河流的走向，让干旱的岛屿重获生机！"
+    />
+
+    <style>
+      html,
+      body {
+        background-color: #79b2c3;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        width: 100vw;
+        height: 100svh;
+      }
+
+      /* 隐藏主菜单的「致谢」「设置」按钮（保留 DOM，避免内置脚本取不到元素） */
+      .menu button#credits,
+      .menu button#settings {
+        display: none !important;
+      }
+    </style>
+
+    <link rel="icon" type="image/png" href="favicon/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
+    <link rel="shortcut icon" href="favicon/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png" />
+
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_16_Pro_Max_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_16_Pro_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_16_Plus__iPhone_15_Pro_Max__iPhone_15_Plus__iPhone_14_Pro_Max_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_16__iPhone_15_Pro__iPhone_15__iPhone_14_Pro_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_14_Plus__iPhone_13_Pro_Max__iPhone_12_Pro_Max_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_16e__iPhone_14__iPhone_13_Pro__iPhone_13__iPhone_12_Pro__iPhone_12_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_13_mini__iPhone_12_mini__iPhone_11_Pro__iPhone_XS__iPhone_X_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_11_Pro_Max__iPhone_XS_Max_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/iPhone_11__iPhone_XR_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+      href="splash/iPhone_8_Plus__iPhone_7_Plus__iPhone_6s_Plus__iPhone_6_Plus_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/iPhone_8__iPhone_7__iPhone_6s__iPhone_6__4.7__iPhone_SE_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/4__iPhone_SE__iPod_touch_5th_generation_and_later_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/13__iPad_Pro_M4_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/12.9__iPad_Pro_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/11__iPad_Pro_M4_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/11__iPad_Pro__10.5__iPad_Pro_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/10.9__iPad_Air_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/10.5__iPad_Air_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/10.2__iPad_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/9.7__iPad_Pro__7.9__iPad_mini__9.7__iPad_Air__9.7__iPad_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+      href="splash/8.3__iPad_Mini_landscape.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_16_Pro_Max_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_16_Pro_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_16_Plus__iPhone_15_Pro_Max__iPhone_15_Plus__iPhone_14_Pro_Max_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_16__iPhone_15_Pro__iPhone_15__iPhone_14_Pro_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_14_Plus__iPhone_13_Pro_Max__iPhone_12_Pro_Max_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_16e__iPhone_14__iPhone_13_Pro__iPhone_13__iPhone_12_Pro__iPhone_12_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_13_mini__iPhone_12_mini__iPhone_11_Pro__iPhone_XS__iPhone_X_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_11_Pro_Max__iPhone_XS_Max_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/iPhone_11__iPhone_XR_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="splash/iPhone_8_Plus__iPhone_7_Plus__iPhone_6s_Plus__iPhone_6_Plus_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/iPhone_8__iPhone_7__iPhone_6s__iPhone_6__4.7__iPhone_SE_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/4__iPhone_SE__iPod_touch_5th_generation_and_later_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/13__iPad_Pro_M4_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/12.9__iPad_Pro_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/11__iPad_Pro_M4_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/11__iPad_Pro__10.5__iPad_Pro_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/10.9__iPad_Air_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/10.5__iPad_Air_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/10.2__iPad_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/9.7__iPad_Pro__7.9__iPad_mini__9.7__iPad_Air__9.7__iPad_portrait.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="splash/8.3__iPad_Mini_portrait.png"
+    />
+    <script type="module" crossorigin src="./assets/index-6qg51m6-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bpwu2drO.css">
+  </head>
+
+  <body>
+    <main>
+      <div class="loading">
+        <div class="absolute z-10 flex flex-col items-center">
+          <p class="title">加载中</p>
+          <span id="progress"></span>
+        </div>
+        <div class="spinner"></div>
+      </div>
+
+      <div class="menu">
+        <div class="relative text-center flex flex-col items-center">
+          <div class="bg-hex"></div>
+          <h1 class="title">旱地孤岛</h1>
+          <div class="flex flex-row justify-center relative">
+            <button id="start" class="hex">
+              <i class="fa-solid fa-play">▶</i>
+              <label>开始</label>
+            </button>
+            <button id="credits" class="hex absolute -bottom-20">
+              <i class="fa-solid fa-circle-info">ℹ</i>
+              <label>致谢</label>
+            </button>
+            <button id="settings" title="设置" class="hex absolute -bottom-11 -right-0.75">
+              <i class="fa-solid fa-cog text-2xl">⚙</i>
+            </button>
+          </div>
+        </div>
+
+        <footer class="flex flex-col items-center gap-2">
+          <p>由 dammafra 用 <i class="fa-solid fa-heart">♥</i> 制作</p>
+        </footer>
+      </div>
+
+      <div class="modal-container">
+        <div class="modal-content hidden"></div>
+        <button id="modal-close" title="关闭" class="hex absolute mb-70 ml-74 z-10 hidden">
+          <i class="fa-solid fa-xmark">✕</i>
+        </button>
+      </div>
+
+      <canvas class="webgl grab"></canvas>
+
+      <!-- modals -->
+      <div id="credits" class="modal hidden">
+        <h2>致谢</h2>
+        <div class="flex flex-col gap-2 text-sm">
+          <p>六边形素材包与光标素材包：Kenney</p>
+          <p>风流效果实现：Pavel Boytchev</p>
+          <p>天空盒：Free Stylized</p>
+          <p>
+            音效：floraphonic、freesound_community、Rasool Asaad、Lynda Smith、Sergei
+            Chetvertnykh（来自 Pixabay）
+          </p>
+          <p>低多边形海鸥模型：simonaskLDE（CC BY 4.0，来自 Sketchfab）</p>
+          <p>帆船模型：Quaternius、Poly by Google（CC BY 3.0，来自 Poly Pizza）</p>
+        </div>
+      </div>
+
+      <div id="settings" class="modal hidden">
+        <h2>画面设置</h2>
+        <div class="flex flex-col gap-2 w-44">
+          <label>
+            <input type="radio" name="graphics" value="quality" />
+            <span class="radio-mark"></span>
+            高画质
+          </label>
+          <label>
+            <input type="radio" name="graphics" value="performance" />
+            <span class="radio-mark"></span>
+            流畅
+          </label>
+        </div>
+        <p id="restart-warning" class="text-amber-500 scale-0">
+          部分更改可能需要重启游戏才能生效
+        </p>
+      </div>
+
+      <!-- header -->
+      <button id="menu" title="主菜单" class="hex absolute top-4 left-4 z-10 hidden">
+        <i class="fa-solid fa-bars text-xl">☰</i>
+      </button>
+      <div>
+        <h1 id="level" class="hidden">第 1 关</h1>
+      </div>
+
+      <!-- tutorial -->
+      <p id="tutorial" class="hidden">点击任意河流地块开始</p>
+
+      <!-- footer -->
+      <div class="absolute bottom-4 flex justify-center w-full pointer-events-none">
+        <button id="next" class="hex text-2xl pointer-events-auto hidden aspect-square">
+          下一关
+        </button>
+      </div>
+
+      <button id="back" title="返回探索" class="hex hidden absolute bottom-4 left-4">
+        <i class="fa-regular fa-compass text-2xl">⌂</i>
+      </button>
+
+      <div id="controls" class="absolute bottom-4 right-4">
+        <button
+          id="fullscreen"
+          title="切换全屏"
+          class="hex absolute bottom-10 right-18 hidden"
+        >
+          <i class="fa-solid fa-expand">⛶</i>
+          <i class="fa-solid fa-compress">⛶</i>
+        </button>
+        <button
+          id="sounds"
+          title="切换音效"
+          class="hex absolute bottom-10 right-6 hidden"
+        >
+          <i class="fa-solid fa-volume-low">🔊</i>
+        </button>
+        <button id="loop" title="切换音乐" class="hex absolute bottom-0 right-12 hidden">
+          <i class="fa-solid fa-music">♪</i>
+        </button>
+        <button
+          id="ambience"
+          title="切换环境音"
+          class="hex absolute bottom-0 right-0 hidden"
+        >
+          <i class="fa-solid fa-water">≈</i>
+        </button>
+      </div>
+    </main>
+
+  </body>
+</html>

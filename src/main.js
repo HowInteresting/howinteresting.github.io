@@ -9,6 +9,18 @@ import GameHub from "@/pages/game.vue";
 import GameTeacher from "@/pages/game-teacher.vue";
 import GameFluid from "@/pages/game-fluid.vue";
 import GameCs from "@/pages/game-cs.vue";
+import GameSheep from "@/pages/game-sheep.vue";
+import GameWatermelon from "@/pages/game-watermelon.vue";
+import GameHextris from "@/pages/game-hextris.vue";
+import Game2048 from "@/pages/game-2048.vue";
+import GameMahjong from "@/pages/game-mahjong.vue";
+import GameCloth from "@/pages/game-cloth.vue";
+import GameSandboxels from "@/pages/game-sandboxels.vue";
+import GameSandspiel from "@/pages/game-sandspiel.vue";
+import GameDrysland from "@/pages/game-drysland.vue";
+import GamePacman from "@/pages/game-pacman.vue";
+import GameCyberAquarium from "@/pages/game-cyber-aquarium.vue";
+import GameChimeValley from "@/pages/game-chime-valley.vue";
 import NotFound from "@/pages/notFound.vue";
 import App from "@/App.vue";
 // 引入 pinia
@@ -30,10 +42,22 @@ const router = createRouter({
     { path: "/yanhua", name: "带你看烟花", component: Firework },
     { path: "/poem", name: "黑板诗笺", component: Poem },
     { path: "/ai", name: "AI 助手", component: Ai },
-    { path: "/game", name: "游戏中心", component: GameHub },
+    { path: "/game", name: "小徐的游戏厅", component: GameHub },
     { path: "/game-teacher", name: "老师憋不住了", component: GameTeacher },
     { path: "/game-cs", name: "几猫3A大作", component: GameCs },
     { path: "/game-fluid", name: "解压流体模拟", component: GameFluid },
+    { path: "/game-sheep", name: "鱼了个鱼", component: GameSheep },
+    { path: "/game-watermelon", name: "合成大西瓜", component: GameWatermelon },
+    { path: "/game-hextris", name: "六边形消除", component: GameHextris },
+    { path: "/game-2048", name: "数字2048", component: Game2048 },
+    { path: "/game-mahjong", name: "绿色麻将", component: GameMahjong },
+    { path: "/game-cloth", name: "撕裂布料", component: GameCloth },
+    { path: "/game-sandboxels", name: "像素沙盒", component: GameSandboxels },
+    { path: "/game-sandspiel", name: "落沙实验室", component: GameSandspiel },
+    { path: "/game-drysland", name: "旱地孤岛", component: GameDrysland },
+    { path: "/game-pacman", name: "吃豆人", component: GamePacman },
+    { path: "/game-cyber-aquarium", name: "赛博养鱼", component: GameCyberAquarium },
+    { path: "/game-chime-valley", name: "风铃谷的四季", component: GameChimeValley },
     { path: "/:pathMatch(.*)*", name: "页面走丢了", component: NotFound },
   ],
 });

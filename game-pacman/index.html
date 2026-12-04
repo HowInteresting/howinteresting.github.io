@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0"/>
+<title>吃豆人</title>
+<link rel="shortcut icon" href="favicon.png">
+<style>
+  :root{ --primary-color:#09f; --text-color:#333; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:#111;
+    color:#ddd;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    min-height:100dvh;
+    padding:12px;
+  }
+  .game-wrap{
+    width:100%;
+    max-width:960px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .game-wrap canvas{
+    display:block;
+    width:100%;
+    max-width:960px;
+    height:auto;
+    background:#000;
+    border-radius:12px;
+    box-shadow:0 8px 30px rgba(0,0,0,.6);
+    touch-action:none;
+  }
+  .game-info{
+    margin-top:10px;
+    text-align:center;
+    color:#8a8a8a;
+    font-size:14px;
+    line-height:1.7;
+  }
+  .game-info p{ margin:0; }
+  @media (max-width:600px){
+    body{ padding:8px; }
+    .game-wrap canvas{ border-radius:8px; }
+    .game-info{ font-size:12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="game-wrap">
+    <canvas id="canvas" width="960" height="640" tabindex="0">不支持画布</canvas>
+    <div class="game-info">
+      <p>方向键 / 在屏幕上滑动控制移动，空格键暂停或继续</p>
+    </div>
+  </div>
+  <script src="./static/script/game.js"></script>
+  <script src="./static/script/index.js"></script>
+  <script>
+  (function(){
+    var canvas = document.getElementById('canvas');
+    function sendKey(code){
+      var e;
+      try { e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true }); }
+      catch (err) { e = document.createEvent('Event'); e.initEvent('keydown', true, true); }
+      try {
+        Object.defineProperty(e, 'keyCode', { get: function(){ return code; } });
+        Object.defineProperty(e, 'which', { get: function(){ return code; } });
+      } catch (err) {}
+      canvas.dispatchEvent(e);
+    }
+    canvas.addEventListener('click', function(){ canvas.focus(); });
+    window.addEventListener('load', function(){ try { canvas.focus(); } catch(e){} });
+
+    var sx = 0, sy = 0, moved = false;
+    canvas.addEventListener('touchstart', function(e){
+      var t = e.changedTouches[0];
+      sx = t.clientX; sy = t.clientY; moved = false;
+      try { canvas.focus(); } catch(err){}
+    }, { passive: true });
+    canvas.addEventListener('touchmove', function(e){
+      var t = e.changedTouches[0];
+      var dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 24 || Math.abs(dy) > 24) {
+        moved = true;
+        if (Math.abs(dx) > Math.abs(dy)) sendKey(dx > 0 ? 39 : 37);
+        else sendKey(dy > 0 ? 40 : 38);
+        sx = t.clientX; sy = t.clientY;
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', function(){
+      if (!moved) sendKey(32);
+    }, { passive: true });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>撕裂布料</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #f2f2f2;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      #canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      .hint {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 36px;
+        color: #9a9a9a;
+        font-size: 14px;
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .credit {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 14px;
+        color: #b4b4b4;
+        font-size: 12px;
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .reset {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 8px 16px;
+        color: #666;
+        font-size: 14px;
+        font-family: inherit;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid #d5d5d5;
+        border-radius: 999px;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .reset:active {
+        background: #e8e8e8;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <button id="reset" class="reset" type="button">重新生成</button>
+    <p class="hint">按住鼠标拖动布料，右键切割</p>
+    <p class="credit">原作：Dissimulate</p>
+    <script src="Cloth.js"></script>
+  </body>
+</html>

@@ -12,10 +12,22 @@
       <router-link to="/firework">浪漫烟花</router-link>
       <router-link to="/poem">黑板诗笺</router-link>
       <router-link to="/ai">AI 助手</router-link>
-      <router-link to="/game">游戏中心</router-link>
+      <router-link to="/game">小徐的游戏厅</router-link>
       <router-link to="/game-teacher">老师憋不住了</router-link>
       <router-link to="/game-cs">几猫3A大作</router-link>
       <router-link to="/game-fluid">解压流体模拟</router-link>
+      <router-link to="/game-sheep">鱼了个鱼</router-link>
+      <router-link to="/game-watermelon">合成大西瓜</router-link>
+      <router-link to="/game-hextris">六边形消除</router-link>
+      <router-link to="/game-2048">数字2048</router-link>
+      <router-link to="/game-mahjong">绿色麻将</router-link>
+      <router-link to="/game-cloth">撕裂布料</router-link>
+      <router-link to="/game-sandboxels">像素沙盒</router-link>
+      <router-link to="/game-sandspiel">落沙实验室</router-link>
+      <router-link to="/game-drysland">旱地孤岛</router-link>
+      <router-link to="/game-pacman">吃豆人</router-link>
+      <router-link to="/game-cyber-aquarium">赛博养鱼</router-link>
+      <router-link to="/game-chime-valley">风铃谷的四季</router-link>
     </nav>
   </main>
 </template>

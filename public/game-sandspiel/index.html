@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="落沙实验室：一个放松的落沙游戏，用沙子、水、植物、火焰等元素自由创作。"
+    />
+    <title>落沙实验室</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <style>
+      /* 离线版本：隐藏 App Store / Sandspiel Studio / orb.farm 等外链与站外说明页入口 */
+      #PullTabContent {
+        display: none !important;
+      }
+      a[href="/info/"] {
+        display: none !important;
+      }
+
+      /* 底部小提示 */
+      #hint {
+        position: absolute;
+        left: 50%;
+        bottom: 8px;
+        transform: translateX(-50%);
+        z-index: 4;
+        max-width: calc(100% - 24px);
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.75);
+        color: rgba(0, 0, 0, 0.55);
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      /* 移动端：工具栏固定在顶部，画布铺满工具栏以下的剩余空间 */
+      @media (max-width: 600px) {
+        #sand-canvas,
+        #fluid-canvas {
+          position: absolute !important;
+          top: var(--ui-h, 0px) !important;
+          left: 0 !important;
+          right: 0 !important;
+          width: 100% !important;
+          height: calc(100% - var(--ui-h, 0px)) !important;
+          max-width: none !important;
+          max-height: none !important;
+          margin: 0 !important;
+        }
+
+        #ui {
+          float: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 2px;
+          padding: 2px;
+          background: rgba(243, 243, 244, 0.96);
+          z-index: 5;
+          max-height: 32vh;
+          overflow-y: auto;
+        }
+
+        #ui > button {
+          flex: 1 1 auto;
+          max-width: none;
+          min-width: 0;
+          height: 32px;
+          font-size: 12px;
+          padding: 0 6px;
+          line-height: 1;
+          border-width: 1px;
+        }
+
+        #ui .sizes {
+          display: flex;
+          flex: 0 0 auto;
+          gap: 2px;
+        }
+
+        #ui .sizes button {
+          flex: 0 0 34px;
+          height: 34px;
+          padding: 0 !important;
+        }
+      }
+
+      /* 横屏手机：压缩右侧工具栏 */
+      @media (max-height: 500px) {
+        #ui button {
+          height: 26px;
+          font-size: 12px;
+          min-width: 30px;
+          max-width: 74px;
+          padding: 0 4px;
+          line-height: 1;
+        }
+
+        #ui .sizes button {
+          padding: 0 !important;
+        }
+      }
+    </style>
+    <script>
+      // 离线版本：占位广告对象，避免内置脚本报错
+      window.adsbygoogle = window.adsbygoogle || [];
+    </script>
+    <script defer src="./main.3f730eb35aa6e8e4fb65.js"></script>
+  </head>
+  <body>
+    <div id="background">
+      <div id="ui"></div>
+      <div id="fps"></div>
+      <canvas id="sand-canvas"></canvas>
+      <canvas id="fluid-canvas"></canvas>
+    </div>
+    <p id="hint">小提示：给植物浇水，花就会盛开来</p>
+    <script>
+      // 离线版本：汉化界面按钮，并自动开始模拟
+      (function () {
+        var dict = {
+          Upload: '上传',
+          Reset: '重置',
+          Info: '说明',
+          Wind: '风',
+          Empty: '空',
+          Wall: '墙',
+          Sand: '沙',
+          Water: '水',
+          Stone: '石头',
+          Ice: '冰',
+          Gas: '气体',
+          Cloner: '克隆器',
+          Mite: '螨虫',
+          Wood: '木头',
+          Plant: '植物',
+          Fungus: '真菌',
+          Seed: '种子',
+          Fire: '火',
+          Lava: '熔岩',
+          Acid: '酸液',
+          Dust: '尘埃',
+          Oil: '油',
+          Rocket: '火箭'
+        };
+        var started = false;
+
+        function autoPlay(attempts) {
+          var btn = document.querySelector('#ui > button');
+          if (btn) {
+            if (btn.classList.contains('selected')) btn.click();
+            return;
+          }
+          if (attempts > 0) {
+            setTimeout(function () {
+              autoPlay(attempts - 1);
+            }, 300);
+          }
+        }
+
+        function patch() {
+          var ui = document.getElementById('ui');
+          if (!ui) return;
+
+          // 记录工具栏高度，移动端画布据此在剩余区域内居中
+          document.documentElement.style.setProperty('--ui-h', ui.offsetHeight + 'px');
+
+          ui.querySelectorAll('button').forEach(function (btn) {
+            var text = btn.textContent.trim();
+            if (dict[text]) btn.textContent = dict[text];
+          });
+
+          var playButton = ui.querySelector(':scope > button');
+          if (playButton) {
+            playButton.title = '播放/暂停';
+            playButton.setAttribute('aria-label', '播放/暂停');
+          }
+
+          var sizeNames = ['小', '中', '大', '特大'];
+          ui.querySelectorAll('.sizes button').forEach(function (btn, index) {
+            btn.title = '画笔大小：' + (sizeNames[index] || '');
+            btn.setAttribute('aria-label', btn.title);
+          });
+
+          var cutButton = ui.querySelector(':scope > button[style*="font-size"]');
+          if (cutButton) {
+            cutButton.title = '撤销';
+            cutButton.setAttribute('aria-label', '撤销');
+          }
+
+          // 默认处于暂停状态，页面加载后自动开始播放
+          if (!started && playButton) {
+            started = true;
+            setTimeout(function () {
+              autoPlay(20);
+            }, 300);
+          }
+        }
+
+        function start() {
+          patch();
+          var ui = document.getElementById('ui');
+          if (!ui) return;
+          new MutationObserver(patch).observe(ui, {
+            childList: true,
+            subtree: true
+          });
+          window.addEventListener('resize', patch);
+          window.addEventListener('orientationchange', patch);
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', start);
+        } else {
+          start();
+        }
+      })();
+    </script>
+  </body>
+</html>
