@@ -2,7 +2,7 @@
   <main class="game-hub">
     <header class="hub-head">
       <router-link class="back" to="/">返回首页</router-link>
-      <h1>游戏中心</h1>
+      <h1>小徐的游戏厅</h1>
       <p class="sub">收录在这里的小游戏，点开即玩</p>
     </header>
 
@@ -23,6 +23,69 @@
 // 游戏清单：新增游戏时在这里追加一项，并同步 src/main.js 路由与 AGENTS.md
 const games = [
   {
+    path: "/game-pacman",
+    title: "吃豆人",
+    tag: "街机",
+    desc: "经典街机吃豆人，吃掉豆子躲开幽灵，一关关闯下去。",
+    accent: "#facc15",
+  },
+  {
+    path: "/game-cyber-aquarium",
+    title: "赛博养鱼",
+    tag: "养成",
+    desc: "在赛博霓虹鱼缸里养鱼，投喂、清洁、购置新鱼，慢慢经营你的水族箱。",
+    accent: "#38bdf8",
+  },
+  {
+    path: "/game-chime-valley",
+    title: "风铃谷的四季",
+    tag: "经营",
+    desc: "回到山谷老屋，种田、钓鱼、结识村民、收集四季精灵，过一段慢节奏的田园生活。",
+    accent: "#a3e635",
+  },
+  {
+    path: "/game-drysland",
+    title: "旱地孤岛",
+    tag: "解谜",
+    desc: "旋转六边形地块，修复河流的走向，让干旱的岛屿重获生机。",
+    accent: "#38bdf8",
+  },
+  {
+    path: "/game-fluid",
+    title: "解压流体模拟",
+    tag: "WebGL",
+    desc: "拖动或触摸屏幕搅动流体，实时渲染的彩色流体画面。",
+    accent: "#6ee7b7",
+  },
+  {
+    path: "/game-cloth",
+    title: "撕裂布料",
+    tag: "物理",
+    desc: "拖拽一张柔软布料，鼠标右键或双指滑动就能把它切开，手感解压。",
+    accent: "#c084fc",
+  },
+  {
+    path: "/game-hextris",
+    title: "六边形消除",
+    tag: "消除",
+    desc: "旋转六边形接住下落的方块，三个同色相连即可消除。",
+    accent: "#fbbf24",
+  },
+  {
+    path: "/game-sandspiel",
+    title: "落沙实验室",
+    tag: "创造",
+    desc: "把沙子、水、植物与火焰撒进画布，看它们自然流动与生长。",
+    accent: "#60a5fa",
+  },
+  {
+    path: "/game-sandboxels",
+    title: "像素沙盒",
+    tag: "模拟",
+    desc: "五百多种材质的落沙模拟，燃烧、爆炸、化学反应随心实验。",
+    accent: "#fbbf24",
+  },
+  {
     path: "/game-teacher",
     title: "老师憋不住了",
     tag: "3D 对战",
@@ -37,11 +100,32 @@ const games = [
     accent: "#ff6b6b",
   },
   {
-    path: "/game-fluid",
-    title: "解压流体模拟",
-    tag: "WebGL",
-    desc: "拖动或触摸屏幕搅动流体，实时渲染的彩色流体画面。",
-    accent: "#6ee7b7",
+    path: "/game-sheep",
+    title: "鱼了个鱼",
+    tag: "三消",
+    desc: "低配版羊了个羊，六种难度层层加码，看你能闯到第几关。",
+    accent: "#7dd3fc",
+  },
+  {
+    path: "/game-watermelon",
+    title: "合成大西瓜",
+    tag: "物理合成",
+    desc: "投放水果，相同水果碰撞合并，向着一颗大西瓜进发。",
+    accent: "#4ade80",
+  },
+  {
+    path: "/game-2048",
+    title: "数字 2048",
+    tag: "数字",
+    desc: "滑动合并相同数字，一步步拼出 2048 方块。",
+    accent: "#f97316",
+  },
+  {
+    path: "/game-mahjong",
+    title: "绿色麻将",
+    tag: "休闲",
+    desc: "经典麻将连连看，找出成对牌面，清空整个牌桌。",
+    accent: "#34d399",
   },
 ];
 </script>
@@ -49,7 +133,9 @@ const games = [
 <style lang="scss" scoped>
 .game-hub {
   box-sizing: border-box;
-  min-height: 100vh;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: clamp(32px, 6vw, 72px) 24px 64px;
   background: #101014;
   background-image: radial-gradient(

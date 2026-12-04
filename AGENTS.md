@@ -12,17 +12,29 @@
 
 ## 现有页面与路由
 
-| 路径                   | 路由名称     | 页面文件                                                          |
-| ---------------------- | ------------ | ----------------------------------------------------------------- |
-| `/`                    | 首页         | `src/pages/home.vue`                                              |
-| `/firework`、`/yanhua` | 浪漫烟花     | `src/pages/firework.vue`                                          |
-| `/poem`                | 黑板诗笺     | `src/pages/poem.vue`                                              |
-| `/ai`                  | AI 助手      | `src/pages/ai.vue`                                                |
-| `/game`                | 游戏中心     | `src/pages/game.vue`（游戏目录页）                                |
-| `/game-teacher`        | 老师憋不住了 | `src/pages/game-teacher.vue`（内嵌 `public/game.html`）           |
-| `/game-cs`             | 几猫3A大作   | `src/pages/game-cs.vue`（内嵌 `public/cs.html`）                  |
-| `/game-fluid`          | 解压流体模拟 | `src/pages/game-fluid.vue`（内嵌 `public/game-fluid/index.html`） |
-| 其他                   | 页面走丢了   | `src/pages/notFound.vue`                                          |
+| 路径                   | 路由名称     | 页面文件                                                                    |
+| ---------------------- | ------------ | --------------------------------------------------------------------------- |
+| `/`                    | 首页         | `src/pages/home.vue`                                                        |
+| `/firework`、`/yanhua` | 浪漫烟花     | `src/pages/firework.vue`                                                    |
+| `/poem`                | 黑板诗笺     | `src/pages/poem.vue`                                                        |
+| `/ai`                  | AI 助手      | `src/pages/ai.vue`                                                          |
+| `/game`                | 小徐的游戏厅 | `src/pages/game.vue`（游戏目录页）                                          |
+| `/game-teacher`        | 老师憋不住了 | `src/pages/game-teacher.vue`（内嵌 `public/game.html`）                     |
+| `/game-cs`             | 几猫3A大作   | `src/pages/game-cs.vue`（内嵌 `public/cs.html`）                            |
+| `/game-fluid`          | 解压流体模拟 | `src/pages/game-fluid.vue`（内嵌 `public/game-fluid/index.html`）           |
+| `/game-sheep`          | 鱼了个鱼     | `src/pages/game-sheep.vue`（内嵌 `public/game-sheep/index.html`）           |
+| `/game-watermelon`     | 合成大西瓜   | `src/pages/game-watermelon.vue`（内嵌 `public/game-watermelon/index.html`） |
+| `/game-hextris`        | 六边形消除   | `src/pages/game-hextris.vue`（内嵌 `public/game-hextris/index.html`）       |
+| `/game-2048`           | 数字2048     | `src/pages/game-2048.vue`（内嵌 `public/game-2048/index.html`）             |
+| `/game-mahjong`        | 绿色麻将     | `src/pages/game-mahjong.vue`（内嵌 `public/game-mahjong/index.html`）       |
+| `/game-cloth`          | 撕裂布料     | `src/pages/game-cloth.vue`（内嵌 `public/game-cloth/index.html`）           |
+| `/game-sandboxels`     | 像素沙盒     | `src/pages/game-sandboxels.vue`（内嵌 `public/game-sandboxels/index.html`） |
+| `/game-sandspiel`      | 落沙实验室   | `src/pages/game-sandspiel.vue`（内嵌 `public/game-sandspiel/index.html`）   |
+| `/game-drysland`       | 旱地孤岛     | `src/pages/game-drysland.vue`（内嵌 `public/game-drysland/index.html`）     |
+| `/game-pacman`         | 吃豆人       | `src/pages/game-pacman.vue`（内嵌 `public/game-pacman/index.html`）         |
+| `/game-cyber-aquarium` | 赛博养鱼     | `src/pages/game-cyber-aquarium.vue`（内嵌 `public/game-cyber-aquarium/index.html`） |
+| `/game-chime-valley`   | 风铃谷的四季 | `src/pages/game-chime-valley.vue`（内嵌 `public/game-chime-valley/index.html`） |
+| 其他                   | 页面走丢了   | `src/pages/notFound.vue`                                                    |
 
 ## 强制规则：页面入口必须同步到 404
 
@@ -38,7 +50,7 @@
 - 两个 404 页面的入口列表必须保持内容一致，不允许只改其中一个。
 - 由于站点使用 hash 路由，`public/404.html` 中的站内链接必须写成 `/#/路径` 形式。
 
-## 强制规则：新增游戏必须登记到游戏中心
+## 强制规则：新增游戏必须登记到小徐的游戏厅
 
 `/game` 是游戏目录页，游戏清单维护在 `src/pages/game.vue` 的 `games` 数组（字段：`path`、`title`、`tag`、`desc`、`accent`）。
 
