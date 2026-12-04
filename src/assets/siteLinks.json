@@ -1,7 +1,22 @@
 [
   {
+    "name": "浪漫烟花",
+    "icon": "Fire",
+    "link": "/#/firework"
+  },
+  {
+    "name": "黑板诗笺",
+    "icon": "Book",
+    "link": "/#/poem"
+  },
+  {
     "name": "AI 助手",
     "icon": "Compass",
     "link": "/#/ai"
+  },
+  {
+    "name": "游戏中心",
+    "icon": "LaptopCode",
+    "link": "/#/game"
   }
 ]

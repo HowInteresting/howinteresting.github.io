@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>解压流体模拟</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #050505;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .hint {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        padding: 6px 14px;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.55);
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        pointer-events: none;
+        backdrop-filter: blur(6px);
+      }
+      .panel {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        width: 240px;
+        max-height: calc(100vh - 24px);
+        display: flex;
+        flex-direction: column;
+        color: #e8e8ea;
+        background: rgba(16, 16, 20, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 14px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        z-index: 10;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .panel-head .chev {
+        font-size: 10px;
+        opacity: 0.7;
+        transition: transform 0.2s;
+      }
+      .panel:not(.open) .chev {
+        transform: rotate(-90deg);
+      }
+      .panel-body {
+        padding: 10px 14px 14px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .panel:not(.open) .panel-body {
+        display: none;
+      }
+      .panel-body label {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.65);
+      }
+      .panel-body .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .panel-body .row label {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+      }
+      .panel-body select,
+      .panel-body input[type="range"] {
+        width: 100%;
+      }
+      .panel-body input[type="range"] {
+        accent-color: #6ee7b7;
+      }
+      .panel-body input[type="color"] {
+        width: 34px;
+        height: 22px;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+      .panel-body button {
+        flex: 1;
+        padding: 7px 8px;
+        font-size: 11px;
+        font-family: inherit;
+        color: #e8e8ea;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .panel-body button:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(110, 231, 183, 0.5);
+      }
+      .sep {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        margin: 2px 0;
+      }
+      .group {
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.4);
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+
+    <div class="panel open" id="panel">
+      <div class="panel-head" id="panelToggle">
+        <span>流体参数</span><span class="chev">▾</span>
+      </div>
+      <div class="panel-body">
+        <label
+          >画质
+          <select id="c_quality">
+            <option value="1024">高</option>
+            <option value="512">中</option>
+            <option value="256">低</option>
+            <option value="128">极低</option>
+          </select>
+        </label>
+        <label
+          >模拟分辨率
+          <select id="c_simres">
+            <option value="32">32</option>
+            <option value="64">64</option>
+            <option value="128" selected>128</option>
+            <option value="256">256</option>
+          </select>
+        </label>
+
+        <div class="sep"></div>
+
+        <label
+          >密度扩散 <span id="v_density"></span>
+          <input type="range" id="c_density" min="0" max="4" step="0.01" value="1" />
+        </label>
+        <label
+          >速度扩散 <span id="v_velocity"></span>
+          <input type="range" id="c_velocity" min="0" max="4" step="0.01" value="0.2" />
+        </label>
+        <label
+          >压力 <span id="v_pressure"></span>
+          <input type="range" id="c_pressure" min="0" max="1" step="0.01" value="0.8" />
+        </label>
+        <label
+          >涡度 <span id="v_curl"></span>
+          <input type="range" id="c_curl" min="0" max="50" step="1" value="30" />
+        </label>
+        <label
+          >泼溅半径 <span id="v_radius"></span>
+          <input type="range" id="c_radius" min="0.01" max="1" step="0.01" value="0.25" />
+        </label>
+
+        <div class="sep"></div>
+        <div class="group">显示</div>
+        <div class="row">
+          <label><input type="checkbox" id="c_shading" checked /> 着色</label>
+          <label><input type="checkbox" id="c_colorful" checked /> 彩色</label>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="c_bloom" checked /> 辉光</label>
+          <label><input type="checkbox" id="c_sunrays" checked /> 圣光</label>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="c_paused" /> 暂停</label>
+          <label><input type="checkbox" id="c_transparent" /> 透明背景</label>
+        </div>
+
+        <label
+          >辉光强度 <span id="v_bloom_int"></span>
+          <input type="range" id="c_bloom_int" min="0.1" max="2" step="0.01" value="0.8" />
+        </label>
+        <label
+          >辉光阈值 <span id="v_bloom_thr"></span>
+          <input type="range" id="c_bloom_thr" min="0" max="1" step="0.01" value="0.6" />
+        </label>
+        <label
+          >圣光权重 <span id="v_sunrays_w"></span>
+          <input type="range" id="c_sunrays_w" min="0.3" max="1" step="0.01" value="1" />
+        </label>
+
+        <div class="sep"></div>
+        <div class="row">
+          <label>背景色 <input type="color" id="c_backcolor" value="#000000" /></label>
+        </div>
+        <div class="row">
+          <button id="c_splat">随机泼溅</button>
+          <button id="c_clear">清空</button>
+        </div>
+        <div class="row"><button id="c_shot">保存截图</button></div>
+      </div>
+    </div>
+
+    <div class="hint">拖动 / 触摸屏幕，搅动流体</div>
+
+    <script src="./fluid.js"></script>
+  </body>
+</html>
