@@ -5,7 +5,10 @@ import Home from "@/pages/home.vue";
 import Firework from "@/pages/firework.vue";
 import Poem from "@/pages/poem.vue";
 import Ai from "@/pages/ai.vue";
-import Game from "@/pages/game.vue";
+import GameHub from "@/pages/game.vue";
+import GameTeacher from "@/pages/game-teacher.vue";
+import GameFluid from "@/pages/game-fluid.vue";
+import GameCs from "@/pages/game-cs.vue";
 import NotFound from "@/pages/notFound.vue";
 import App from "@/App.vue";
 // 引入 pinia
@@ -27,7 +30,10 @@ const router = createRouter({
     { path: "/yanhua", name: "带你看烟花", component: Firework },
     { path: "/poem", name: "黑板诗笺", component: Poem },
     { path: "/ai", name: "AI 助手", component: Ai },
-    { path: "/game", name: "老师憋不住了", component: Game },
+    { path: "/game", name: "游戏中心", component: GameHub },
+    { path: "/game-teacher", name: "老师憋不住了", component: GameTeacher },
+    { path: "/game-cs", name: "几猫3A大作", component: GameCs },
+    { path: "/game-fluid", name: "解压流体模拟", component: GameFluid },
     { path: "/:pathMatch(.*)*", name: "页面走丢了", component: NotFound },
   ],
 });

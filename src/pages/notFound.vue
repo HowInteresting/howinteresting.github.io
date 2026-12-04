@@ -12,7 +12,10 @@
       <router-link to="/firework">浪漫烟花</router-link>
       <router-link to="/poem">黑板诗笺</router-link>
       <router-link to="/ai">AI 助手</router-link>
-      <router-link to="/game">老师憋不住了</router-link>
+      <router-link to="/game">游戏中心</router-link>
+      <router-link to="/game-teacher">老师憋不住了</router-link>
+      <router-link to="/game-cs">几猫3A大作</router-link>
+      <router-link to="/game-fluid">解压流体模拟</router-link>
     </nav>
   </main>
 </template>
@@ -40,9 +43,7 @@ const path = computed(() => route.fullPath || "/");
     transparent 70%
   );
   color: #e8e8ea;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   text-align: center;
   -webkit-font-smoothing: antialiased;
 

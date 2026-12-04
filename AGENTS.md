@@ -12,14 +12,17 @@
 
 ## 现有页面与路由
 
-| 路径 | 路由名称 | 页面文件 |
-| --- | --- | --- |
-| `/` | 首页 | `src/pages/home.vue` |
-| `/firework`、`/yanhua` | 浪漫烟花 | `src/pages/firework.vue` |
-| `/poem` | 黑板诗笺 | `src/pages/poem.vue` |
-| `/ai` | AI 助手 | `src/pages/ai.vue` |
-| `/game` | 老师憋不住了 | `src/pages/game.vue`（内嵌 `public/game.html`） |
-| 其他 | 页面走丢了 | `src/pages/notFound.vue` |
+| 路径                   | 路由名称     | 页面文件                                                          |
+| ---------------------- | ------------ | ----------------------------------------------------------------- |
+| `/`                    | 首页         | `src/pages/home.vue`                                              |
+| `/firework`、`/yanhua` | 浪漫烟花     | `src/pages/firework.vue`                                          |
+| `/poem`                | 黑板诗笺     | `src/pages/poem.vue`                                              |
+| `/ai`                  | AI 助手      | `src/pages/ai.vue`                                                |
+| `/game`                | 游戏中心     | `src/pages/game.vue`（游戏目录页）                                |
+| `/game-teacher`        | 老师憋不住了 | `src/pages/game-teacher.vue`（内嵌 `public/game.html`）           |
+| `/game-cs`             | 几猫3A大作   | `src/pages/game-cs.vue`（内嵌 `public/cs.html`）                  |
+| `/game-fluid`          | 解压流体模拟 | `src/pages/game-fluid.vue`（内嵌 `public/game-fluid/index.html`） |
+| 其他                   | 页面走丢了   | `src/pages/notFound.vue`                                          |
 
 ## 强制规则：页面入口必须同步到 404
 
@@ -34,6 +37,21 @@
 - 页面重命名、删除或路径变更时，同步修改两个 404 页面中的链接与文案，避免出现失效入口。
 - 两个 404 页面的入口列表必须保持内容一致，不允许只改其中一个。
 - 由于站点使用 hash 路由，`public/404.html` 中的站内链接必须写成 `/#/路径` 形式。
+
+## 强制规则：新增游戏必须登记到游戏中心
+
+`/game` 是游戏目录页，游戏清单维护在 `src/pages/game.vue` 的 `games` 数组（字段：`path`、`title`、`tag`、`desc`、`accent`）。
+
+新增一个游戏时，必须依次完成：
+
+1. 静态资源放到 `public/` 下，保持自包含、无 CDN 依赖。
+2. 新建 `src/pages/<游戏名>.vue`，用 `FullIframe` 内嵌对应静态页面。
+3. 在 `src/main.js` 注册路由：路径统一用 `/game-` 前缀，`name` 用中文游戏名（同时作为页面标题）。
+4. 在 `src/pages/game.vue` 的 `games` 数组中追加一项卡片。
+5. 按上面的「强制规则：页面入口必须同步到 404」同步两个 404 页面。
+6. 更新本文件「现有页面与路由」表格。
+
+删除游戏或修改路径、名称时，同样要同步上述所有位置。
 
 ## 其他约定
 
