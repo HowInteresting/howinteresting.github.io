@@ -189,6 +189,13 @@
   .btn.alt:hover{background:rgba(255,122,92,.16);box-shadow:0 0 18px rgba(255,122,92,.35)}
   .btn.alt.active{background:var(--pink);color:#2a0e08;box-shadow:0 0 24px rgba(255,122,92,.7)}
   .btn.big{font-size:14px;padding:12px 34px;letter-spacing:6px;margin-top:6px}
+  /* 开屏/结束面板主按钮：内容滚动时保持吸底 */
+  .panel .btn.big{
+    position:sticky;bottom:0;z-index:3;
+    background:#191230;
+    box-shadow:0 -12px 18px rgba(12,9,24,.95),0 0 10px rgba(255,179,80,.15);
+  }
+  .panel .btn.big:hover{background:#2a1f4a}
   /* 操作指示：逐行独立、禁止折行，空间不足时整块隐藏（按键已写在按钮上） */
   .hint{
     position:absolute;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
@@ -273,7 +280,8 @@
   }
   #shop.hidden{display:none}
   .shopPanel{
-    position:relative;width:min(780px,100%);max-height:100%;overflow-y:auto;
+    position:relative;width:min(780px,100%);max-height:100%;
+    display:flex;flex-direction:column;overflow:hidden;
     padding:20px 22px;
     background:linear-gradient(180deg,rgba(24,18,44,.98),rgba(11,8,22,.99));
     border:1px solid #4a3f68;
@@ -289,6 +297,8 @@
   .shopBal b{display:block;font-size:20px;font-weight:400;color:#ffd257;text-shadow:0 0 12px rgba(255,194,77,.5)}
   .shopBal .cap{margin-top:5px;font-size:8px}
   .shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px}
+  /* 商品区独立滚动，底部操作栏固定不动 */
+  #shopGrid{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px}
   .card{
     display:flex;flex-direction:column;gap:7px;
     padding:10px 12px 11px;
@@ -318,7 +328,10 @@
     box-shadow:0 0 10px rgba(125,255,155,.45),inset 0 4px 0 #8affc0,inset 0 -4px 0 #1d6b52;
   }
   .bottle i::before{content:"";position:absolute;left:4px;top:-5px;width:6px;height:5px;background:#c8b08a}
-  .shopFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+  .shopFoot{
+    flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:14px;padding-top:12px;border-top:1px solid rgba(74,63,104,.55);
+  }
   .shopNote{font-size:8px;letter-spacing:1px;color:var(--dim);line-height:1.7}
   .shopTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
   .shopTabs button{
@@ -359,14 +372,18 @@
   .dcBtn:disabled{opacity:.35;cursor:default}
   .dcBtn.danger{border-color:#8a4a6c;color:#ffb8dc;background:rgba(255,110,190,.07)}
   .dcBtn.danger:hover:not(:disabled){background:rgba(255,110,190,.18)}
-  .decorInv{display:flex;gap:6px;overflow-x:auto;padding:1px 0 3px;flex:1;min-width:0}
+  .decorInv{
+    display:flex;gap:6px;overflow-x:auto;padding:1px 0 3px;flex:1;min-width:0;
+    pointer-events:auto;touch-action:pan-x;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  }
   .decorInv::-webkit-scrollbar{height:4px}
   .decorInv::-webkit-scrollbar-thumb{background:#2c4c58}
   .invItem{
     position:relative;flex:0 0 auto;width:58px;min-height:58px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
     border:1px solid #345a66;background:rgba(88,226,226,.05);
-    cursor:grab;touch-action:none;
+    cursor:grab;touch-action:pan-x;
   }
   .invItem:active{cursor:grabbing}
   .invItem.empty{opacity:.26;cursor:default}
@@ -516,12 +533,12 @@
     </div>
     <div class="meta">
       <div class="moneyrow">
-        <span class="money"><span class="sym">¥</span><b id="vMoney">100</b></span>
+        <span class="money"><span class="sym">¥</span><b id="vMoney">100000000</b></span>
         <span class="income"><span class="lb" data-i18n="hud.income">结算</span><b id="vIncome">05:00</b></span>
       </div>
       <div class="metarow">
         <span class="savewarn" id="saveWarn" data-i18n="hud.savewarn">进度未保存</span>
-        <span class="fishcount">FISH <b id="fishCount">3</b>/<span id="capCount">6</span></span>
+        <span class="fishcount">FISH <b id="fishCount">3</b></span>
         <span class="sickcount" id="sickCount"></span>
         <span class="clock" id="clock">00:00</span>
         <button id="btnLang" title="切换语言 / Switch language"><span data-l="zh" class="on">中</span><span data-l="en">EN</span></button>
@@ -609,8 +626,8 @@
         </div>
         <div class="shopBal">
           <span data-i18n="shop.balance">余额</span>
-          <b>¥<span id="shopMoney">100</span></b>
-          <div class="cap"><span data-i18n="shop.tank">鱼缸</span> <span id="shopCap">3/6</span></div>
+          <b>¥<span id="shopMoney">100000000</span></b>
+          <div class="cap"><span data-i18n="shop.tank">鱼缸</span> <span id="shopCap">3</span></div>
         </div>
       </div>
       <div class="shopTabs" id="shopTabs">
@@ -653,8 +670,7 @@ const pick = arr=>arr[(Math.random()*arr.length)|0];
    可调参数：难度、经济、生病与寿命都集中在这里
    ========================================================= */
 const TUNING = {
-  capacity: 6,               // 鱼缸容量
-  startMoney: 100,           // 初始金钱
+  startMoney: 100000000,     // 初始金钱
   incomeInterval: 300,       // 收益结算间隔（秒）= 5 分钟
 
   hungerRate: 0.0035,        // 饱食度每秒下降（约 8 小时见底）
@@ -797,7 +813,6 @@ const I18N = {
     'shop.back': '返 回 鱼 缸',
     'shop.buy': '购 买',
     'shop.noMoney': '钱 不 够',
-    'shop.tankFull': '鱼 缸 满 了',
     'shop.soldOut': '已 售 罄',
     'shop.stock': '库存',
     'shop.own': '持有',
@@ -839,7 +854,6 @@ const I18N = {
     'toast.noIncome': '本次没有收益 · 鱼都病倒了',
     'toast.noMoney': '钱不够',
     'toast.boughtPotion': '买到一瓶鱼药 · 按 Q 使用',
-    'toast.tankFull': '鱼缸满了 · 等鱼离开后再买',
     'toast.fishIn': '%1 入缸了',
     'toast.soldOut': '这件造景已经卖完了',
     'toast.boughtDecor': '买到 %1 · 按 D 拖入鱼缸',
@@ -925,7 +939,6 @@ const I18N = {
     'shop.back': 'BACK TO TANK',
     'shop.buy': 'BUY',
     'shop.noMoney': 'NO FUNDS',
-    'shop.tankFull': 'TANK FULL',
     'shop.soldOut': 'SOLD OUT',
     'shop.stock': 'STOCK',
     'shop.own': 'OWN',
@@ -967,7 +980,6 @@ const I18N = {
     'toast.noIncome': 'No income · All fish are sick',
     'toast.noMoney': 'Not enough money',
     'toast.boughtPotion': 'Bought medicine · Press Q',
-    'toast.tankFull': 'Tank full · Wait for space',
     'toast.fishIn': '%1 added to tank',
     'toast.soldOut': 'This decor is sold out',
     'toast.boughtDecor': 'Bought %1 · Press D to place',
@@ -1446,7 +1458,6 @@ const potionCountEl = document.getElementById('potionCount');
 const vMoney = document.getElementById('vMoney');
 const vIncome = document.getElementById('vIncome');
 const sickCountEl = document.getElementById('sickCount');
-const capCountEl = document.getElementById('capCount');
 const shopEl = document.getElementById('shop');
 const shopGrid = document.getElementById('shopGrid');
 const shopMoneyEl = document.getElementById('shopMoney');
@@ -3062,14 +3073,13 @@ function refreshShop(){
   if(!shopGrid) return;
   const n = aliveFish().length;
   if(shopMoneyEl) shopMoneyEl.textContent = state.money;
-  if(shopCapEl) shopCapEl.textContent = n + '/' + TUNING.capacity;
+  if(shopCapEl) shopCapEl.textContent = n;
 
   shopGrid.querySelectorAll('[data-buy]').forEach(function(btn){
     const key = btn.dataset.buy;
     const price = key === 'potion' ? POTION.price : SPECIES[key].price;
-    const full = key !== 'potion' && n >= TUNING.capacity;
-    btn.disabled = state.money < price || full;
-    btn.textContent = full ? T('shop.tankFull') : (state.money < price ? T('shop.noMoney') : T('shop.buy'));
+    btn.disabled = state.money < price;
+    btn.textContent = state.money < price ? T('shop.noMoney') : T('shop.buy');
   });
   shopGrid.querySelectorAll('[data-buydecor]').forEach(function(btn){
     const key = btn.dataset.buydecor;
@@ -3098,7 +3108,6 @@ function buy(key){
     Sfx.tone(720, 0.09, 'square', 0.06);
   } else {
     const sp = SPECIES[key];
-    if(aliveFish().length >= TUNING.capacity){ toast(T('toast.tankFull')); return; }
     if(state.money < sp.price){ toast(T('toast.noMoney')); return; }
     state.money -= sp.price;
     const f = new Fish(key, rand(VW*0.3, VW*0.7), SURF_Y + rand(0.25, 0.55)*(FLOOR_Y - SURF_Y), {age:0});
@@ -3927,7 +3936,6 @@ function updateHUD(){
   vWater.textContent = state.water.toFixed(1);
   clockEl.textContent = fmtTime(state.time);
   fishCountEl.textContent = alive.length;
-  capCountEl.textContent = TUNING.capacity;
 
   vMoney.textContent = state.money;
   vIncome.textContent = fmtTime(Math.max(0, state.incomeT));
@@ -4580,6 +4588,20 @@ decorInvEl.addEventListener('pointerdown', function(e){
   Sfx.tone(700, 0.05, 'square', 0.04);
   e.preventDefault();
 }, {passive:false});
+
+/* 鼠标滚轮 / 触控板纵向滚动时，把库存条横向滚动起来 */
+decorInvEl.addEventListener('wheel', function(e){
+  if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  if(decorInvEl.scrollWidth <= decorInvEl.clientWidth) return;
+  e.preventDefault();
+  decorInvEl.scrollLeft += e.deltaY;
+}, {passive:false});
+
+/* 手势滑动被浏览器接管时取消拖拽，避免误放物件 */
+window.addEventListener('pointercancel', function(){
+  if(state.invDrag){ state.invDrag = null; refreshDecorUI(); }
+  if(state.decorDrag) state.decorDrag = null;
+});
 
 cv.addEventListener('contextmenu', e=>e.preventDefault());
 
