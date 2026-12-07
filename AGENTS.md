@@ -34,6 +34,7 @@
 | `/game-pacman`         | 吃豆人       | `src/pages/game-pacman.vue`（内嵌 `public/game-pacman/index.html`）         |
 | `/game-cyber-aquarium` | 赛博养鱼     | `src/pages/game-cyber-aquarium.vue`（内嵌 `public/game-cyber-aquarium/index.html`） |
 | `/game-chime-valley`   | 风铃谷的四季 | `src/pages/game-chime-valley.vue`（内嵌 `public/game-chime-valley/index.html`） |
+| `/game-car-crash`      | 汽车毁灭实验室 | `src/pages/game-car-crash.vue`（内嵌 `public/roblox-car-destruction/index.html`） |
 | 其他                   | 页面走丢了   | `src/pages/notFound.vue`                                                    |
 
 ## 强制规则：页面入口必须同步到 404
