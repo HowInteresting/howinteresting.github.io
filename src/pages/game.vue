@@ -30,6 +30,13 @@ const games = [
     accent: "#f97316",
   },
   {
+    path: "/game-beauty-racing",
+    title: "大美女赛车",
+    tag: "3D 竞速",
+    desc: "四条暴力赛道，摩托或汽车随时换；路上随机刷小车、货车、巴士和行人，大车能把小车直接碾碎撞飞；炸药开路，怒气满了直接狂暴，抢在六个疯子前面冲线。",
+    accent: "#ff6b2c",
+  },
+  {
     path: "/game-drysland",
     title: "旱地孤岛",
     tag: "解谜",

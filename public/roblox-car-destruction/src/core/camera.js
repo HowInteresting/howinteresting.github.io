@@ -51,7 +51,10 @@ function readVec3(input, fx, fy, fz, out) {
  * @param {THREE.PerspectiveCamera} camera
  * @param {HTMLCanvasElement|null} canvas
  */
-export function createCameraController(camera, canvas) {
+export function createCameraController(camera, canvas, options = {}) {
+  let chaseDistanceScale = clamp(finiteOr(options && options.chaseDistanceScale, 1), 0.65, 1.5);
+  let chaseHeightScale = 1;
+  let fovOffset = 0;
   let modeIndex = 0;
   let orbitYawOffset = 0;
   let orbitPitchOffset = 0;
@@ -297,8 +300,8 @@ export function createCameraController(camera, canvas) {
       targetFov = isPortrait ? 60 : 54;
     } else {
       // Default 'chase' mode: behind vehicle along -forward, looking forward toward +forward.
-      const dist = (isPortrait ? 11.4 : 9.2) * sizeScale + speedRatio * 2.4 + (isAirborne ? 2.2 : 0);
-      const baseHeight = (isPortrait ? 4.8 : 3.9) * sizeScale + (isAirborne ? 1.0 : 0);
+      const dist = ((isPortrait ? 11.4 : 9.2) * sizeScale + speedRatio * 2.4 + (isAirborne ? 2.2 : 0)) * chaseDistanceScale;
+      const baseHeight = ((isPortrait ? 4.8 : 3.9) * sizeScale + (isAirborne ? 1.0 : 0)) * chaseDistanceScale * chaseHeightScale;
       const baseElev = Math.atan2(baseHeight, dist);
       const elev = clamp(baseElev + orbitPitchOffset, 0.12, 1.12);
       const radius = Math.hypot(dist, baseHeight);
@@ -335,6 +338,7 @@ export function createCameraController(camera, canvas) {
       targetFov = (isPortrait ? 64 : 58) + speedRatio * 8.5;
     }
 
+    targetFov += fovOffset;
     initialized = true;
 
     // Smooth FOV update (only rebuild projection matrix when visibly changed).
@@ -386,6 +390,24 @@ export function createCameraController(camera, canvas) {
 
   const getMode = () => MODES[modeIndex];
 
+  const setMode = (mode) => {
+    const idx = MODES.indexOf(String(mode || ''));
+    if (idx >= 0) modeIndex = idx;
+    return MODES[modeIndex];
+  };
+
+  const setChaseDistanceScale = (value) => {
+    chaseDistanceScale = clamp(finiteOr(value, 1), 0.65, 1.5);
+  };
+
+  const setChaseHeightScale = (value) => {
+    chaseHeightScale = clamp(finiteOr(value, 1), 0.65, 1.5);
+  };
+
+  const setFovOffset = (value) => {
+    fovOffset = clamp(finiteOr(value, 0), -10, 16);
+  };
+
   const addShake = (intensity = 0.5) => {
     const val = finiteOr(intensity, 0);
     if (val <= 0) return;
@@ -430,6 +452,10 @@ export function createCameraController(camera, canvas) {
     update,
     cycleMode,
     getMode,
+    setMode,
+    setChaseDistanceScale,
+    setChaseHeightScale,
+    setFovOffset,
     addShake,
     resetOrbit,
     getOrbitAngles,

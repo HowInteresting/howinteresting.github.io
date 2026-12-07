@@ -250,6 +250,35 @@ body,
   box-shadow: 0 2px 0 #14532d, inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
+.start-race-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: 2px solid #7c2d12;
+  background: linear-gradient(180deg, #ff9a3c 0%, #ff6b2c 100%);
+  box-shadow: 0 5px 0 #7c2d12, inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  color: #1c0b04;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  pointer-events: auto;
+  transition: transform 0.07s ease, box-shadow 0.07s ease;
+}
+
+.start-race-link:hover {
+  transform: translateY(-1px);
+}
+
+.start-race-link:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #7c2d12, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
 .start-hint {
   padding: 6px 14px;
   border-radius: 999px;
