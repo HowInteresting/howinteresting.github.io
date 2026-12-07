@@ -29,6 +29,7 @@
       <router-link to="/game-cyber-aquarium">赛博养鱼</router-link>
       <router-link to="/game-chime-valley">风铃谷的四季</router-link>
       <router-link to="/game-car-crash">汽车毁灭实验室</router-link>
+      <router-link to="/game-beauty-racing">大美女赛车</router-link>
     </nav>
   </main>
 </template>

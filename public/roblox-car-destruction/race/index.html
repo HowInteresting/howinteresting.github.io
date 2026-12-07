@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0a0a12" />
+    <title>大美女赛车 BEAUTY RACING · 发泄竞速</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b14'/%3E%3Cpath d='M8 44h48l-6 10H14z' fill='%23ff6b2c'/%3E%3Ccircle cx='20' cy='50' r='7' fill='%23111827' stroke='%23e5e7eb' stroke-width='3'/%3E%3Ccircle cx='46' cy='50' r='7' fill='%23111827' stroke='%23e5e7eb' stroke-width='3'/%3E%3Cpath d='M22 14l8 10-12 4 18 14-6-16 12-2z' fill='%23facc15'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles/race.css" />
+  </head>
+  <body>
+    <div id="app" class="app-root">
+      <canvas id="game-canvas" aria-label="大美女赛车 3D 比赛场景"></canvas>
+
+      <div id="ui-layer" class="ui-layer">
+        <!-- ============================ MENU ============================ -->
+        <section id="screen-menu" class="screen menu-screen" data-testid="screen-menu">
+          <div class="menu-noise" aria-hidden="true"></div>
+          <header class="menu-head">
+            <div class="brand">
+              <div class="brand-kicker"><span class="dot"></span> BEAUTY RACING · 发泄竞速</div>
+              <h1>大美女<span>赛车</span></h1>
+              <p>炸药开路，碾过对手，把怒气值打满。<br />这里没有交通规则，只有谁先冲线。</p>
+            </div>
+            <div class="menu-top-actions">
+              <div class="career-chip">
+                <span>累计奖金</span>
+                <b id="menu-cash" data-testid="menu-cash">¥0</b>
+              </div>
+              <button id="btn-menu-sound" class="icon-btn" type="button" aria-label="开关声音">
+                🔊
+              </button>
+              <button id="btn-menu-help" class="icon-btn" type="button" aria-label="操作说明">
+                ?
+              </button>
+              <a class="hub-link" href="/#/game" target="_top">游戏厅</a>
+            </div>
+          </header>
+
+          <div class="menu-body">
+            <div class="track-panel">
+              <div class="panel-title">
+                <span>选择赛道</span>
+                <em>4 条赛道 · 每条都有人欠揍</em>
+              </div>
+              <div id="track-list" class="track-list" data-testid="track-list"></div>
+            </div>
+
+            <aside class="menu-side">
+              <div class="panel-title">
+                <span>车库 / 战车</span>
+                <em>摩托或汽车，换着碾</em>
+              </div>
+              <div id="bike-list" class="bike-list" data-testid="bike-list"></div>
+
+              <div class="start-card">
+                <div class="start-summary">
+                  <div>
+                    <span>当前赛道</span>
+                    <b id="selected-track-name">午夜霓虹高架</b>
+                  </div>
+                  <div>
+                    <span>最佳纪录</span>
+                    <b id="selected-track-best">—</b>
+                  </div>
+                </div>
+                <button id="btn-start-race" class="btn-start" type="button" data-testid="btn-start-race">
+                  <span class="btn-start-main">开始比赛</span>
+                  <span class="btn-start-sub">3 · 2 · 1 · 开打</span>
+                </button>
+                <div class="start-hint">
+                  <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
+                  驾驶 · <span class="key">空格</span> 炸药 · <span class="key">Shift</span> 氮气 · <span class="key">F</span> 狂暴 · <span class="key">G</span> 车库<br />GO 瞬间按住油门 = 完美起步
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="menu-ticker" aria-hidden="true">
+            <div class="menu-ticker-inner">
+              <span>BEAUTY RACING</span><span>NO RULES</span><span>NO MERCY</span><span>炸药管够</span>
+              <span>BEAUTY RACING</span><span>NO RULES</span><span>NO MERCY</span><span>炸药管够</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= HUD ============================= -->
+        <section id="hud" class="hud" data-testid="hud" hidden>
+          <div class="hud-top">
+            <div class="hud-block hud-lap-block">
+              <div class="hud-lap-row">
+                <span class="hud-label">LAP</span>
+                <span id="hud-lap" class="hud-lap" data-testid="hud-lap">1/3</span>
+                <span id="hud-timer" class="hud-timer" data-testid="hud-timer">00:00.0</span>
+              </div>
+              <div class="hud-vehicle" id="hud-vehicle">暴走铁骑</div>
+              <div class="hud-progress">
+                <div id="hud-progress-fill" class="hud-progress-fill"></div>
+                <div id="hud-progress-dots" class="hud-progress-dots"></div>
+              </div>
+            </div>
+
+            <div class="hud-block hud-position-block">
+              <span class="hud-label">POSITION</span>
+              <div class="hud-position-row">
+                <span id="hud-position" class="hud-position" data-testid="hud-position">P1</span>
+                <span id="hud-racer-count" class="hud-racer-count">/ 7</span>
+              </div>
+            </div>
+
+            <div class="hud-block hud-score-block">
+              <span class="hud-label">SCORE</span>
+              <div id="hud-score" class="hud-score" data-testid="hud-score">0</div>
+              <div class="hud-combo-row">
+                <span id="hud-combo" class="hud-combo">x1.0</span>
+                <div class="hud-combo-track"><div id="hud-combo-fill" class="hud-combo-fill"></div></div>
+              </div>
+              <div class="hud-ko-row">
+                <span>KO <b id="hud-kos">0</b></span>
+                <span>路人 <b id="hud-peds">0</b></span>
+                <span>炸药 <b id="hud-bombs">3/3</b></span>
+              </div>
+            </div>
+
+            <div class="hud-top-actions">
+              <button id="btn-hud-garage" class="icon-btn hud-icon-btn" type="button" aria-label="车库换车">🚗</button>
+              <button id="btn-hud-camera" class="icon-btn hud-icon-btn" type="button" aria-label="调整视角">🎥</button>
+              <button id="btn-pause" class="icon-btn hud-pause" type="button" aria-label="暂停">⏸</button>
+            </div>
+          </div>
+
+          <div id="hud-alert" class="hud-alert" data-testid="hud-alert" hidden></div>
+
+          <div class="hud-left">
+            <div id="hud-lb" class="hud-lb" data-testid="hud-lb"></div>
+            <div id="hud-feed" class="hud-feed" data-testid="hud-feed"></div>
+          </div>
+
+          <div class="hud-right">
+            <div class="minimap-wrap">
+              <canvas id="hud-minimap" class="hud-minimap" width="180" height="180"></canvas>
+              <span class="minimap-tag">MINIMAP</span>
+            </div>
+            <div id="camera-quick" class="camera-quick">
+              <span class="camera-quick-label">🎥 视角</span>
+              <div class="camera-quick-btns">
+                <button type="button" data-camera-quick="chase_far">远景</button>
+                <button type="button" data-camera-quick="chase_close">近景</button>
+                <button type="button" data-camera-quick="cockpit">驾驶舱</button>
+                <button type="button" data-camera-quick="orbit_close">环绕</button>
+              </div>
+            </div>
+            <div id="combo-pop" class="combo-pop" aria-hidden="true"></div>
+          </div>
+
+          <div class="hud-bottom">
+            <div class="hud-bars">
+              <div class="bar-row bar-health">
+                <span class="bar-label">耐久</span>
+                <div class="bar-track"><div id="hud-health-fill" class="bar-fill"></div></div>
+                <span id="hud-health-value" class="bar-value">100</span>
+              </div>
+              <div class="bar-row bar-nitro">
+                <span class="bar-label">氮气</span>
+                <div class="bar-track"><div id="hud-nitro-fill" class="bar-fill"></div></div>
+                <button id="btn-rage" class="rage-btn" type="button" data-testid="btn-rage">
+                  <span class="rage-btn-label">狂暴</span>
+                  <span class="rage-btn-key">F</span>
+                </button>
+              </div>
+              <div class="bar-row bar-rage">
+                <span class="bar-label">怒气</span>
+                <div class="bar-track"><div id="hud-rage-fill" class="bar-fill"></div></div>
+                <span id="hud-rage-value" class="bar-value">0%</span>
+              </div>
+              <div class="bar-row bar-bombs">
+                <span class="bar-label">炸药</span>
+                <div class="bar-track"><div id="hud-bomb-fill" class="bar-fill"></div></div>
+                <span id="hud-bomb-value" class="bar-value">3/3</span>
+              </div>
+            </div>
+
+            <div class="speedo">
+              <div class="speedo-main">
+                <span id="hud-speed" class="speedo-num" data-testid="hud-speed">0</span>
+                <span class="speedo-unit">km/h</span>
+              </div>
+              <div class="speedo-meta">
+                <span id="hud-gear" class="speedo-gear">N</span>
+                <span id="hud-boost" class="speedo-boost">NITRO</span>
+                <span id="hud-vehicle-speed" class="speedo-vehicle">摩托</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="touch-controls">
+            <div class="touch-steer">
+              <button id="btn-touch-left" class="touch-btn touch-steer-btn" type="button" aria-label="左转">◀</button>
+              <button id="btn-touch-right" class="touch-btn touch-steer-btn" type="button" aria-label="右转">▶</button>
+            </div>
+            <div class="touch-pedals">
+              <button id="btn-touch-brake" class="touch-btn touch-pedal-small" type="button">刹</button>
+              <button id="btn-touch-boost" class="touch-btn touch-pedal-small" type="button">氮</button>
+              <button id="btn-touch-rage" class="touch-btn touch-rage" type="button" aria-label="狂暴">
+                <span class="rage-btn-label">狂暴</span>
+              </button>
+              <button id="btn-touch-bomb" class="touch-btn touch-bomb" type="button">
+                <span>炸</span><b id="touch-bomb-count">3</b>
+              </button>
+              <button id="btn-touch-gas" class="touch-btn touch-pedal" type="button">油门</button>
+            </div>
+          </div>
+
+          <div id="countdown" class="countdown" aria-live="assertive">
+            <div id="countdown-number" class="countdown-number">3</div>
+            <div id="countdown-hint" class="countdown-hint">准备撞人</div>
+          </div>
+
+          <div id="hit-flash" class="hit-flash" aria-hidden="true"></div>
+
+          <div class="desktop-hint">
+            <span class="key">W</span>油门 <span class="key">S</span>刹车 <span class="key">A/D</span>转向
+            <span class="key">Shift</span>氮气 <span class="key">空格</span>炸药 <span class="key">J/K/L</span>左/右/直抛
+            <span class="key">G</span>车库 <span class="key">C</span>视角 <span class="key">滚轮</span>缩放 <span class="key">Esc</span>暂停
+          </div>
+        </section>
+
+        <!-- ============================ PAUSE =========================== -->
+        <div id="screen-pause" class="overlay" data-testid="screen-pause" hidden>
+          <div class="overlay-card pause-card">
+            <div class="overlay-kicker">PAUSED</div>
+            <h2>先喘口气</h2>
+            <p class="overlay-desc">比赛还在等你，怒气值不会自己降下来。</p>
+            <div class="overlay-actions">
+              <button id="btn-resume" class="btn-primary" type="button">继续比赛</button>
+              <button id="btn-pause-garage" class="btn-ghost" type="button">🚗 车库换车</button>
+              <button id="btn-restart" class="btn-ghost" type="button">重新开始</button>
+              <button id="btn-quit" class="btn-ghost" type="button">退出到赛道选择</button>
+            </div>
+            <div class="camera-panel">
+              <div class="camera-head">
+                <span>🎥 视角调整</span>
+                <em>随时保存，下一局沿用</em>
+              </div>
+              <div class="camera-presets" id="camera-presets">
+                <button type="button" class="camera-preset" data-camera-preset="chase_far">追尾远景</button>
+                <button type="button" class="camera-preset" data-camera-preset="chase_close">追尾近景</button>
+                <button type="button" class="camera-preset" data-camera-preset="cockpit">驾驶舱</button>
+                <button type="button" class="camera-preset" data-camera-preset="orbit_close">环绕</button>
+              </div>
+              <label class="camera-slider">距离 <input id="cam-distance" type="range" min="0.65" max="1.5" step="0.05" value="0.9" /></label>
+              <label class="camera-slider">高度 <input id="cam-height" type="range" min="0.65" max="1.5" step="0.05" value="0.95" /></label>
+              <label class="camera-slider">视野 <input id="cam-fov" type="range" min="-8" max="14" step="1" value="0" /></label>
+              <div class="pause-tips">
+                <span>小贴士：空格自动锁最近目标扔炸药，按住方向再用炸药可以固定往左/右抛。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================== RESULTS ========================== -->
+        <div id="screen-results" class="overlay" data-testid="screen-results" hidden>
+          <div class="overlay-card results-card">
+            <div class="results-head">
+              <div class="overlay-kicker" id="results-kicker">RACE COMPLETE</div>
+              <div id="results-grade" class="results-grade">A</div>
+              <h2 id="results-title">第 1 名冲线！</h2>
+              <p id="results-sub" class="overlay-desc">午夜霓虹高架 · 2:03.4</p>
+            </div>
+            <div class="results-stats results-stats-wide">
+              <div class="stat-total"><span>总积分</span><b id="results-score">0</b></div>
+              <div><span>战斗得分</span><b id="results-combat">0</b></div>
+              <div><span>名次奖金</span><b id="results-posbonus">0</b></div>
+              <div><span>时间奖励</span><b id="results-timebonus">0</b></div>
+              <div><span>炸药命中</span><b id="results-bombhits">0</b></div>
+              <div><span>击倒对手</span><b id="results-kos">0</b></div>
+              <div><span>撞飞路人</span><b id="results-peds">0</b></div>
+              <div><span>撞毁车辆</span><b id="results-traffic">0</b></div>
+              <div><span>炸药击倒</span><b id="results-bombkos">0</b></div>
+              <div><span>最高连击</span><b id="results-combo">x1.0</b></div>
+              <div><span>最高时速</span><b id="results-top">0 km/h</b></div>
+              <div><span>最佳单圈</span><b id="results-bestlap">—</b></div>
+              <div><span>完成圈数</span><b id="results-laps">0</b></div>
+              <div><span>奖金</span><b id="results-cash" class="cash">¥0</b></div>
+              <div><span>氮气带</span><b id="results-boostpads">0</b></div>
+              <div><span>总伤害</span><b id="results-damage">0</b></div>
+            </div>
+            <div id="results-breakdown" class="results-breakdown">名次 +0 · 时间 +0 · 清场 +0 · 无伤 +0 · 完美起步 +0</div>
+            <div class="results-best">
+              <span id="results-best-label">本赛道最佳：—</span>
+              <span id="results-newbest" class="new-best" hidden>NEW RECORD</span>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-next-track" class="btn-primary" type="button">下一条赛道</button>
+              <button id="btn-replay" class="btn-ghost" type="button">再跑一次</button>
+              <button id="btn-results-menu" class="btn-ghost" type="button">返回赛道选择</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================ HELP ============================ -->
+        <div id="screen-help" class="overlay" data-testid="screen-help" hidden>
+          <div class="overlay-card help-card">
+            <div class="overlay-kicker">HOW TO PLAY</div>
+            <h2>怎么玩才爽</h2>
+            <div class="help-grid">
+              <div class="help-item">
+                <h3>🏁 比赛规则</h3>
+                <p>2 圈或 3 圈冲刺，先冲线者赢；超时按当前名次结算。起跑前按住油门，GO 时触发完美起步，额外加分和氮气。</p>
+              </div>
+              <div class="help-item">
+                <h3>🧨 炸药</h3>
+                <p>空格自动锁定最近的车或人；J / K 固定往左 / 右抛，L 直抛。炸药会炸飞范围内所有目标，炸中人、车、路人都有分。</p>
+              </div>
+              <div class="help-item">
+                <h3>🚗 车库换车</h3>
+                <p>按 G 或暂停里打开车库，随时换摩托或汽车。皮卡、怪兽卡车、装甲巴士质量大，能直接碾压摩托和对手。</p>
+              </div>
+              <div class="help-item">
+                <h3>💥 撞击</h3>
+                <p>带着速度顶对手侧后方伤害最高。路上会随机刷新小轿车、皮卡、肌肉车、厢式货车、怪兽卡车、巴士和路人；质量大于等于对方就能碾压或撞飞，小车撞大车会直接吃大亏。</p>
+              </div>
+              <div class="help-item">
+                <h3>🔥 狂暴</h3>
+                <p>怒气满格按 F：9 秒无限氮气、炸药伤害翻倍、速度暴涨。</p>
+              </div>
+              <div class="help-item">
+                <h3>🎥 视角</h3>
+                <p>比赛中右上角「视角」条可一键切换远景 / 近景 / 驾驶舱 / 环绕；按 C 循环，滚轮缩放。暂停里还能调距离、高度、视野，设置自动保存。</p>
+              </div>
+              <div class="help-item">
+                <h3>🏆 结束条件</h3>
+                <p>完成全部圈数、时间耗尽，或第一圈后把所有摩托对手撞翻 KO，都会结束比赛。注意：全场清空只看摩托，而且必须由你撞翻/炸翻，或先被你打伤后再被撞翻；重型车不计入该条件。被随机车流撞翻且你完全没碰过的摩托会自动复活。清场、无伤、完美起步、剩余时间都会加分。</p>
+              </div>
+              <div class="help-item">
+                <h3>🛠 操控</h3>
+                <p>WASD / 方向键驾驶，Shift 氮气，空格炸药，G 车库，C 视角，R 复位，Esc 暂停。</p>
+              </div>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-help-close" class="btn-primary" type="button">知道了，开撞</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================== GARAGE =========================== -->
+        <div id="screen-garage" class="overlay" data-testid="screen-garage" hidden>
+          <div class="overlay-card garage-card">
+            <div class="overlay-head">
+              <div>
+                <div class="overlay-kicker">GARAGE</div>
+                <h2>车库 / 换车</h2>
+                <p class="overlay-desc" id="garage-desc">换一台更重的车，直接碾过去。</p>
+              </div>
+              <button id="btn-garage-close" class="modal-close-btn" type="button" aria-label="关闭车库">✕</button>
+            </div>
+            <div id="garage-vehicle-grid" class="garage-grid"></div>
+            <div class="garage-foot">
+              <span id="garage-hint">点击载具立即换上，耐久按比例保留。</span>
+              <button id="btn-garage-done" class="btn-primary" type="button">完成</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="webgl-fallback" class="webgl-fallback" hidden>
+          <div class="webgl-card">
+            <h2>无法启动 3D</h2>
+            <p>这个浏览器标签页无法使用 WebGL。请刷新页面，或开启硬件加速后再来。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

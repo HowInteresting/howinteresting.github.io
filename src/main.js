@@ -22,6 +22,7 @@ import GamePacman from "@/pages/game-pacman.vue";
 import GameCyberAquarium from "@/pages/game-cyber-aquarium.vue";
 import GameChimeValley from "@/pages/game-chime-valley.vue";
 import GameCarCrash from "@/pages/game-car-crash.vue";
+import GameBeautyRacing from "@/pages/game-beauty-racing.vue";
 import NotFound from "@/pages/notFound.vue";
 import App from "@/App.vue";
 // 引入 pinia
@@ -60,6 +61,7 @@ const router = createRouter({
     { path: "/game-cyber-aquarium", name: "赛博养鱼", component: GameCyberAquarium },
     { path: "/game-chime-valley", name: "风铃谷的四季", component: GameChimeValley },
     { path: "/game-car-crash", name: "汽车毁灭实验室", component: GameCarCrash },
+    { path: "/game-beauty-racing", name: "大美女赛车", component: GameBeautyRacing },
     { path: "/:pathMatch(.*)*", name: "页面走丢了", component: NotFound },
   ],
 });
