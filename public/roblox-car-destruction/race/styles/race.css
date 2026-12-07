@@ -1671,12 +1671,91 @@ a {
   padding: 0 14px;
 }
 
-.touch-steer {
+.touch-joystick {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 132px;
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto;
 }
 
-.touch-pedals {
+.touch-joystick-base {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 107, 44, 0.12), transparent 66%),
+    rgba(8, 10, 17, 0.66);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.touch-joystick-base::before,
+.touch-joystick-base::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.touch-joystick-base::before {
+  left: 50%;
+  top: 18%;
+  bottom: 18%;
+  width: 1px;
+}
+
+.touch-joystick-base::after {
+  top: 50%;
+  left: 18%;
+  right: 18%;
+  height: 1px;
+}
+
+.touch-joystick-cross {
+  position: absolute;
+  inset: 22px;
+  border: 1px dashed rgba(255, 107, 44, 0.2);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.touch-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border: 1px solid rgba(255, 190, 120, 0.7);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.5), transparent 46%),
+    linear-gradient(150deg, #f97316, #b45309);
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.4), inset 0 -4px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 0.04s linear;
+  pointer-events: none;
+}
+
+.touch-joystick.is-active .touch-joystick-knob {
+  box-shadow: 0 0 28px rgba(249, 115, 22, 0.7), inset 0 -4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.touch-joystick-label {
+  width: 132px;
+  text-align: center;
+  font-size: 8px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.04em;
+}
+
+.touch-actions {
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -1701,20 +1780,6 @@ a {
   transform: scale(0.94);
   background: rgba(255, 107, 44, 0.42);
   border-color: var(--orange);
-}
-
-.touch-steer-btn {
-  width: 74px;
-  height: 74px;
-  font-size: 24px;
-}
-
-.touch-pedal {
-  width: 92px;
-  height: 92px;
-  border-color: rgba(255, 107, 44, 0.4);
-  font-size: 14px;
-  background: rgba(80, 30, 12, 0.58);
 }
 
 .touch-pedal-small {
@@ -2361,10 +2426,10 @@ a {
   .touch-controls {
     display: flex;
   }
-  .touch-pedals {
+  .touch-actions {
     display: grid;
     grid-template-columns: 58px 92px;
-    grid-template-rows: 64px 64px 64px;
+    grid-template-rows: 64px 64px;
     gap: 6px 8px;
     align-items: center;
   }
@@ -2380,25 +2445,12 @@ a {
     width: 58px;
     height: 58px;
   }
-  #btn-touch-brake {
-    grid-column: 1;
-    grid-row: 3;
-    width: 58px;
-    height: 58px;
-  }
   #btn-touch-bomb {
     grid-column: 2;
     grid-row: 1 / span 2;
     width: 92px;
     height: 92px;
-    align-self: start;
-  }
-  #btn-touch-gas {
-    grid-column: 2;
-    grid-row: 3;
-    width: 92px;
-    height: 92px;
-    align-self: end;
+    align-self: center;
   }
   .hud-bars .rage-btn {
     display: none;
@@ -2434,26 +2486,39 @@ a {
 }
 
 @media (hover: none) and (pointer: coarse) and (max-height: 560px) {
-  .touch-steer-btn {
-    width: 58px;
-    height: 58px;
+  .touch-joystick,
+  .touch-joystick-base,
+  .touch-joystick-label {
+    width: 112px;
   }
-  .touch-pedals {
+  .touch-joystick-base {
+    height: 112px;
+  }
+  .touch-joystick-knob {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+  }
+  .touch-joystick-label {
+    font-size: 7px;
+  }
+  .touch-joystick-cross {
+    inset: 18px;
+  }
+  .touch-actions {
     grid-template-columns: 50px 74px;
-    grid-template-rows: 54px 54px 54px;
+    grid-template-rows: 54px 54px;
     gap: 4px 6px;
   }
   #btn-touch-boost,
-  #btn-touch-rage,
-  #btn-touch-brake {
+  #btn-touch-rage {
     width: 50px;
     height: 50px;
   }
   #btn-touch-rage {
     font-size: 9px;
   }
-  #btn-touch-bomb,
-  #btn-touch-gas {
+  #btn-touch-bomb {
     width: 74px;
     height: 74px;
   }
@@ -2487,34 +2552,41 @@ a {
   .touch-controls {
     padding: 0 6px;
   }
-  .touch-steer {
-    gap: 6px;
+  .touch-joystick,
+  .touch-joystick-base,
+  .touch-joystick-label {
+    width: 108px;
   }
-  .touch-steer-btn {
-    width: 62px;
-    height: 62px;
-    font-size: 20px;
+  .touch-joystick-base {
+    height: 108px;
   }
-  .touch-pedals {
+  .touch-joystick-knob {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+  }
+  .touch-joystick-label {
+    font-size: 7px;
+  }
+  .touch-joystick-cross {
+    inset: 18px;
+  }
+  .touch-actions {
     grid-template-columns: 50px 82px;
-    grid-template-rows: 56px 56px 56px;
+    grid-template-rows: 56px 56px;
     gap: 5px 6px;
   }
   #btn-touch-boost,
-  #btn-touch-rage,
-  #btn-touch-brake {
+  #btn-touch-rage {
     width: 50px;
     height: 50px;
   }
   #btn-touch-rage {
     font-size: 9px;
   }
-  #btn-touch-bomb,
-  #btn-touch-gas {
+  #btn-touch-bomb {
     width: 82px;
     height: 82px;
-  }
-  #btn-touch-bomb {
     font-size: 18px;
   }
 }

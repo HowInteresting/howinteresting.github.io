@@ -619,15 +619,19 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
     const accel = r.accel * (isRage ? 1.2 : 1) * (offroad ? 0.55 : 1);
     const grip = offroad ? r.grip * 0.42 : r.grip;
 
-    // Throttle / brake / reverse.
-    if (controls.throttle) {
-      fwdSpeed += accel * dt;
+    // Throttle / brake / reverse (keyboard = 1, mobile joystick = analog).
+    const throttleAmount = controls.throttle === true ? 1 : clamp(finiteOr(controls.throttle, 0), 0, 1);
+    const brakeAmount = controls.brake === true ? 1 : clamp(finiteOr(controls.brake, 0), 0, 1);
+    const throttleActive = throttleAmount > 0.04;
+    const brakeActive = brakeAmount > 0.04;
+    if (throttleActive) {
+      fwdSpeed += accel * dt * throttleAmount;
     }
-    if (controls.brake) {
-      if (fwdSpeed > 0.8) fwdSpeed -= accel * 1.55 * dt;
-      else fwdSpeed = Math.max(-9, fwdSpeed - accel * 0.62 * dt);
+    if (brakeActive) {
+      if (fwdSpeed > 0.8) fwdSpeed -= accel * 1.55 * dt * brakeAmount;
+      else fwdSpeed = Math.max(-9, fwdSpeed - accel * 0.62 * dt * brakeAmount);
     }
-    if (!controls.throttle && !controls.brake) {
+    if (!throttleActive && !brakeActive) {
       fwdSpeed *= Math.exp(-0.16 * dt);
     }
 
@@ -1252,47 +1256,116 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
     return dmg;
   }
 
+  function resolveTrafficPairs() {
+    for (let i = 0; i < traffic.length; i += 1) {
+      const a = traffic[i];
+      if (a.destroyed) continue;
+      for (let j = i + 1; j < traffic.length; j += 1) {
+        const b = traffic[j];
+        if (b.destroyed) continue;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = a.radius + b.radius;
+        if (dist >= minDist || dist < 1e-4) continue;
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const overlap = minDist - dist;
+        const invA = 1 / a.mass;
+        const invB = 1 / b.mass;
+        const totalInv = invA + invB;
+        const aShare = invA / totalInv;
+        const bShare = invB / totalInv;
+        a.offX -= nx * overlap * aShare;
+        a.offZ -= nz * overlap * aShare;
+        b.offX += nx * overlap * bShare;
+        b.offZ += nz * overlap * bShare;
+
+        const relX = a.vx - b.vx;
+        const relZ = a.vz - b.vz;
+        const closing = relX * nx + relZ * nz;
+        if (closing <= 0) continue;
+        const impulse = (1.2 * closing) / totalInv;
+        a.offVx -= nx * impulse * invA;
+        a.offVz -= nz * impulse * invA;
+        b.offVx += nx * impulse * invB;
+        b.offVz += nz * impulse * invB;
+        if (closing < 4) continue;
+
+        const kick = clamp(impulse * Math.max(invA, invB), 3, 24);
+        if (a.mass >= b.mass * 1.25) {
+          damageTraffic(b, clamp(closing * (a.mass / b.mass) * 18, 5, 800), 'traffic_ram', {
+            vx: nx * kick,
+            vz: nz * kick,
+            impact: closing,
+          });
+        } else if (b.mass >= a.mass * 1.25) {
+          damageTraffic(a, clamp(closing * (b.mass / a.mass) * 18, 5, 800), 'traffic_ram', {
+            vx: -nx * kick,
+            vz: -nz * kick,
+            impact: closing,
+          });
+        }
+        if (a.destroyed) break;
+      }
+    }
+  }
+
   function resolvePlayerTraffic() {
     if (player.wipeout || player.finished) return;
     for (let i = 0; i < traffic.length; i += 1) {
       const t = traffic[i];
       if (t.destroyed) continue;
-      const dx = player.x - t.x;
-      const dz = player.z - t.z;
+      const dx = t.x - player.x;
+      const dz = t.z - player.z;
       const dist = Math.hypot(dx, dz);
       const minDist = player.radius + t.radius;
       if (dist >= minDist || dist < 1e-4) continue;
       const nx = dx / dist;
       const nz = dz / dist;
-      const impact = Math.hypot(player.vx - t.vx, player.vz - t.vz);
-      player.x += nx * (minDist - dist);
-      player.z += nz * (minDist - dist);
-      player.vx += nx * impact * 0.35;
-      player.vz += nz * impact * 0.35;
-      player.vx *= 0.52;
-      player.vz *= 0.52;
-      // Heavy vehicles shove light ones out of the way; light vehicles bounce.
-      t.offX -= nx * (minDist - dist) * (0.45 + Math.min(1.2, player.mass / t.mass));
-      t.offZ -= nz * (minDist - dist) * (0.45 + Math.min(1.2, player.mass / t.mass));
-      if (canHit(`traffic_player_${t.id}`, 0.7)) {
+      const overlap = minDist - dist;
+      const invP = 1 / player.mass;
+      const invT = 1 / t.mass;
+      const totalInv = invP + invT;
+      const pShare = invP / totalInv;
+      const tShare = invT / totalInv;
+      const relX = player.vx - t.vx;
+      const relZ = player.vz - t.vz;
+      const closing = relX * nx + relZ * nz;
+
+      // Mass-weighted separation: the heavy vehicle barely moves, the light
+      // one gets shoved out of the way.
+      player.x -= nx * overlap * pShare;
+      player.z -= nz * overlap * pShare;
+      t.offX += nx * overlap * tShare;
+      t.offZ += nz * overlap * tShare;
+
+      let trafficKick = 0;
+      if (closing > 0) {
+        const restitution = 0.24;
+        const impulse = ((1 + restitution) * closing) / totalInv;
+        player.vx -= nx * impulse * invP;
+        player.vz -= nz * impulse * invP;
+        t.offVx += nx * impulse * invT;
+        t.offVz += nz * impulse * invT;
+        trafficKick = impulse * invT;
+      }
+
+      if (closing > 1.2 && canHit(`traffic_player_${t.id}`, 0.7)) {
+        const impact = closing;
         const sizeRatio = t.mass / player.mass;
         const carGuard = player.kind === 'car' ? 0.52 : 1.1;
         let dmg = clamp((impact - 1.5) * sizeRatio * 1.25 * carGuard, 2, 85);
-        // A truck/bus hitting a much smaller vehicle should end its race.
-        if (sizeRatio >= 5 && impact > 5.5) {
-          dmg = Math.max(dmg, player.health + 8);
-        }
+        if (sizeRatio >= 5 && impact > 5.5) dmg = Math.max(dmg, player.health + 8);
         const crushRatio = player.mass / t.mass;
         let trafficDmg = clamp((impact - 1.5) * crushRatio * player.ram * 26, 4, 1600);
-        // Equal-or-smaller traffic is guaranteed to be wrecked by a proper hit.
-        if (crushRatio >= 0.95 && impact > 4.5) {
-          trafficDmg = Math.max(trafficDmg, t.health + 10);
-        }
+        if (crushRatio >= 0.95 && impact > 4.5) trafficDmg = Math.max(trafficDmg, t.health + 10);
+        const launch = clamp(trafficKick, 4, 30);
         damagePlayer(dmg, 'traffic');
         const trafficHealthBefore = t.health;
         damageTraffic(t, trafficDmg, 'player_ram', {
-          vx: -nx * (5 + Math.min(22, impact * 0.9 + crushRatio * 3)),
-          vz: -nz * (5 + Math.min(22, impact * 0.9 + crushRatio * 3)),
+          vx: nx * launch,
+          vz: nz * launch,
           impact,
         });
         stats.damageDealt += Math.min(trafficDmg, trafficHealthBefore);
@@ -1317,33 +1390,53 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
     for (let i = 0; i < traffic.length; i += 1) {
       const t = traffic[i];
       if (t.destroyed) continue;
-      const dx = r.x - t.x;
-      const dz = r.z - t.z;
+      const dx = t.x - r.x;
+      const dz = t.z - r.z;
       const dist = Math.hypot(dx, dz);
       const minDist = r.radius + t.radius;
       if (dist >= minDist || dist < 1e-4) continue;
       const nx = dx / dist;
       const nz = dz / dist;
-      const impact = Math.hypot(r.vx - t.vx, r.vz - t.vz);
-      r.x += nx * (minDist - dist) * 0.7;
-      r.z += nz * (minDist - dist) * 0.7;
-      t.offX -= nx * (minDist - dist) * 0.35;
-      t.offZ -= nz * (minDist - dist) * 0.35;
-      if (impact > 3.5 && canHit(`traffic_rival_${r.id}_${t.id}`, 1.1)) {
+      const overlap = minDist - dist;
+      const invR = 1 / r.mass;
+      const invT = 1 / t.mass;
+      const totalInv = invR + invT;
+      const rShare = invR / totalInv;
+      const tShare = invT / totalInv;
+      const relX = r.vx - t.vx;
+      const relZ = r.vz - t.vz;
+      const closing = relX * nx + relZ * nz;
+
+      r.x -= nx * overlap * rShare;
+      r.z -= nz * overlap * rShare;
+      t.offX += nx * overlap * tShare;
+      t.offZ += nz * overlap * tShare;
+
+      let trafficKick = 0;
+      if (closing > 0) {
+        const restitution = 0.2;
+        const impulse = ((1 + restitution) * closing) / totalInv;
+        r.vx -= nx * impulse * invR;
+        r.vz -= nz * impulse * invR;
+        t.offVx += nx * impulse * invT;
+        t.offVz += nz * impulse * invT;
+        trafficKick = impulse * invT;
+      }
+
+      if (closing > 2.5 && canHit(`traffic_rival_${r.id}_${t.id}`, 1.1)) {
+        const impact = closing;
         const carGuard = r.kind === 'car' ? 0.55 : 1;
         const rivalSizeRatio = t.mass / r.mass;
         let rivalDmg = clamp((impact - 1.5) * rivalSizeRatio * 0.8 * carGuard, 2, 70);
-        if (rivalSizeRatio >= 5 && impact > 5.5) {
-          rivalDmg = Math.max(rivalDmg, r.health + 8);
-        }
-        let trafficDmg = clamp((impact - 1.5) * (r.mass / t.mass) * r.ram * 24, 3, 1200);
-        if (r.mass >= t.mass * 0.95 && impact > 5) {
-          trafficDmg = Math.max(trafficDmg, t.health + 10);
-        }
+        if (rivalSizeRatio >= 5 && impact > 5.5) rivalDmg = Math.max(rivalDmg, r.health + 8);
+        const crushRatio = r.mass / t.mass;
+        let trafficDmg = clamp((impact - 1.5) * crushRatio * r.ram * 24, 3, 1200);
+        if (crushRatio >= 0.95 && impact > 5) trafficDmg = Math.max(trafficDmg, t.health + 10);
+        const launch = clamp(trafficKick, 3, 26);
         damageRival(r, rivalDmg, 'traffic');
         damageTraffic(t, trafficDmg, 'rival_ram', {
-          vx: -nx * Math.min(20, impact * 0.8),
-          vz: -nz * Math.min(20, impact * 0.8),
+          vx: nx * launch,
+          vz: nz * launch,
           impact,
         });
         t.knocked = Math.max(t.knocked, 0.8);
@@ -1352,7 +1445,7 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
           z: (r.z + t.z) * 0.5,
           impact,
           destroyed: t.destroyed,
-          crush: r.mass >= t.mass * 0.95,
+          crush: crushRatio >= 0.95,
         });
       }
     }
@@ -1776,8 +1869,8 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
       player.speedKmh = 0;
     } else if (!player.finished) {
       const controls = {
-        throttle: Boolean(input.throttle),
-        brake: Boolean(input.brake),
+        throttle: input.throttle === true ? 1 : clamp(finiteOr(input.throttle, 0), 0, 1),
+        brake: input.brake === true ? 1 : clamp(finiteOr(input.brake, 0), 0, 1),
         steer: clamp(finiteOr(input.steer, 0), -1, 1),
         boost: Boolean(input.boost),
       };
@@ -1839,6 +1932,7 @@ export function createRaceSim({ track, path, bike, vehicle = null, trackWorld, o
     // Bombs, traffic + pedestrians.
     updateBombs(stepDt);
     updateTraffic(stepDt);
+    resolveTrafficPairs();
     updatePeds(stepDt);
 
     // Collisions.

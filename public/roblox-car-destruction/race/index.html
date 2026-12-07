@@ -204,12 +204,14 @@
           </div>
 
           <div class="touch-controls">
-            <div class="touch-steer">
-              <button id="btn-touch-left" class="touch-btn touch-steer-btn" type="button" aria-label="左转">◀</button>
-              <button id="btn-touch-right" class="touch-btn touch-steer-btn" type="button" aria-label="右转">▶</button>
+            <div id="touch-joystick" class="touch-joystick" aria-label="摇杆：上下油门刹车，左右转向">
+              <div class="touch-joystick-base">
+                <span class="touch-joystick-cross" aria-hidden="true"></span>
+                <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
+              </div>
+              <span class="touch-joystick-label">上油门 · 下刹车 · 左右转</span>
             </div>
-            <div class="touch-pedals">
-              <button id="btn-touch-brake" class="touch-btn touch-pedal-small" type="button">刹</button>
+            <div class="touch-actions">
               <button id="btn-touch-boost" class="touch-btn touch-pedal-small" type="button">氮</button>
               <button id="btn-touch-rage" class="touch-btn touch-rage" type="button" aria-label="狂暴">
                 <span class="rage-btn-label">狂暴</span>
@@ -217,7 +219,6 @@
               <button id="btn-touch-bomb" class="touch-btn touch-bomb" type="button">
                 <span>炸</span><b id="touch-bomb-count">3</b>
               </button>
-              <button id="btn-touch-gas" class="touch-btn touch-pedal" type="button">油门</button>
             </div>
           </div>
 
@@ -317,6 +318,10 @@
               <div class="help-item">
                 <h3>🏁 比赛规则</h3>
                 <p>2 圈或 3 圈冲刺，先冲线者赢；超时按当前名次结算。起跑前按住油门，GO 时触发完美起步，额外加分和氮气。</p>
+              </div>
+              <div class="help-item">
+                <h3>📱 手机摇杆</h3>
+                <p>左下摇杆：上推油门、下拉刹车、左右转向；右侧是氮气、狂暴和炸药按钮。</p>
               </div>
               <div class="help-item">
                 <h3>🧨 炸药</h3>
