@@ -23,6 +23,13 @@
 // 游戏清单：新增游戏时在这里追加一项，并同步 src/main.js 路由与 AGENTS.md
 const games = [
   {
+    path: "/game-car-crash",
+    title: "汽车毁灭实验室",
+    tag: "3D 物理",
+    desc: "开着十二种载具冲进报废实验室，被液压机压扁、被巨锤砸飞、冲上跳台翻滚，越撞越解压。",
+    accent: "#f97316",
+  },
+  {
     path: "/game-drysland",
     title: "旱地孤岛",
     tag: "解谜",
