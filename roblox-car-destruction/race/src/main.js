@@ -775,10 +775,16 @@ function bootstrap() {
         }
         particles.emitExplosion(new THREE.Vector3(payload.x, 1.2, payload.z), 5.2);
         particles.spawnCashBurst(new THREE.Vector3(payload.x, 1.5, payload.z), 300);
-        cameraCtrl.addShake(0.72);
-        state.hitStop = 0.16;
+        // Only the player's own impact shakes/flashes the screen. A rival
+        // wiped out by traffic or by another rival still has a world explosion,
+        // but must not jolt the player's camera.
+        const playerDown = payload.source === 'ram' || payload.source === 'bomb';
+        if (playerDown) {
+          cameraCtrl.addShake(0.72);
+          state.hitStop = 0.16;
+          hud.popCombo('K.O.');
+        }
         hud.showAlert(`击倒 ${payload.rival ? payload.rival.name : '对手'}！+${payload.points || 650}`, 'ko', 2200);
-        hud.popCombo('K.O.');
         audio.playExplosion();
         break;
       }
@@ -841,9 +847,9 @@ function bootstrap() {
         break;
       }
       case 'rivalTrafficHit': {
+        // Ambient AI collision: world sparks only, never a player camera shake.
         if (payload.destroyed) {
           particles.emitSparks(new THREE.Vector3(payload.x, 1.0, payload.z), 30, 2);
-          cameraCtrl.addShake(0.2);
         }
         break;
       }
@@ -1530,6 +1536,8 @@ function bootstrap() {
     getPath: () => state.path,
     getTraffic: () => (state.session ? state.session.sim.getTraffic().map((t) => ({ id: t.id, kind: t.kind, name: t.name, mass: t.mass, health: t.health, destroyed: t.destroyed, airY: t.airY, tumble: t.tumble, x: t.x, z: t.z })) : []),
     getRacers: () => (state.session ? state.session.sim.getRacers() : []),
+    getPlayerRaw: () => (state.session ? state.session.sim.getPlayer() : null),
+    getTrafficRaw: () => (state.session ? state.session.sim.getTraffic() : []),
     startRace,
     pauseGame,
     resumeGame,

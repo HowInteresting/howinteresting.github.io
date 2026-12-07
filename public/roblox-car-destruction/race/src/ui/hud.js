@@ -207,11 +207,10 @@ export function createHudController(options = {}) {
   let muted = false;
 
   const touch = {
-    left: false,
-    right: false,
-    gas: false,
-    brake: false,
     boost: false,
+    joyX: 0,
+    joyY: 0,
+    joyActive: false,
   };
 
   const bindVehicleCards = (container, handler) => {
@@ -834,11 +833,64 @@ export function createHudController(options = {}) {
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   };
 
-  bindHold($('btn-touch-left'), 'left');
-  bindHold($('btn-touch-right'), 'right');
-  bindHold($('btn-touch-gas'), 'gas');
-  bindHold($('btn-touch-brake'), 'brake');
   bindHold($('btn-touch-boost'), 'boost');
+
+  // One thumb-stick: horizontal = steering, up = throttle, down = brake.
+  const joystick = $('touch-joystick');
+  const joystickBase = joystick ? joystick.querySelector('.touch-joystick-base') : null;
+  const joystickKnob = $('touch-joystick-knob');
+  let joystickPointer = null;
+  const resetJoystick = () => {
+    joystickPointer = null;
+    touch.joyX = 0;
+    touch.joyY = 0;
+    touch.joyActive = false;
+    if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+    joystick?.classList.remove('is-active');
+  };
+  const updateJoystick = (event) => {
+    if (!joystick) return;
+    const rect = (joystickBase || joystick).getBoundingClientRect();
+    const radius = Math.max(24, rect.width * 0.3);
+    let dx = (event.clientX - (rect.left + rect.width / 2)) / radius;
+    let dy = (event.clientY - (rect.top + rect.height / 2)) / radius;
+    const length = Math.hypot(dx, dy);
+    if (length > 1) {
+      dx /= length;
+      dy /= length;
+    }
+    touch.joyX = dx;
+    touch.joyY = dy;
+    touch.joyActive = true;
+    if (joystickKnob) {
+      const travel = radius * 0.72;
+      joystickKnob.style.transform = `translate(${dx * travel}px, ${dy * travel}px)`;
+    }
+    joystick.classList.add('is-active');
+  };
+  if (joystick) {
+    joystick.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      joystickPointer = event.pointerId;
+      if (joystick.setPointerCapture) {
+        try { joystick.setPointerCapture(event.pointerId); } catch (_) {}
+      }
+      updateJoystick(event);
+    });
+    joystick.addEventListener('pointermove', (event) => {
+      if (joystickPointer !== event.pointerId) return;
+      event.preventDefault();
+      updateJoystick(event);
+    });
+    const release = (event) => {
+      if (joystickPointer !== null && event.pointerId !== joystickPointer) return;
+      resetJoystick();
+    };
+    joystick.addEventListener('pointerup', release);
+    joystick.addEventListener('pointercancel', release);
+    joystick.addEventListener('lostpointercapture', release);
+    joystick.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
 
   if (el.bombBtn) {
     el.bombBtn.addEventListener('pointerdown', (e) => {
@@ -869,19 +921,33 @@ export function createHudController(options = {}) {
   $('btn-help-close')?.addEventListener('click', () => hideHelp());
   el.start?.addEventListener('click', () => cb.onStartRace());
 
-  const getTouchInput = () => ({
-    steer: (touch.left ? 1 : 0) + (touch.right ? -1 : 0),
-    throttle: touch.gas,
-    brake: touch.brake,
-    boost: touch.boost,
-  });
+  const deadZone = (value, zone) => {
+    const abs = Math.abs(value);
+    if (abs <= zone) return 0;
+    const sign = value < 0 ? -1 : 1;
+    return sign * Math.min(1, (abs - zone) / (1 - zone));
+  };
+
+  const TOUCH_STEER_LIMIT = 0.65;
+  const getTouchInput = () => {
+    // Screen-left maps to the same sign as A/ArrowLeft; cap the stick
+    // authority so a full push is a controllable turn, not a snap.
+    const steerAxis = -touch.joyX;
+    const steer = Math.pow(Math.abs(steerAxis), 1.2) * Math.sign(steerAxis || 1) * TOUCH_STEER_LIMIT;
+    const drive = -touch.joyY;
+    const throttle = drive > 0.07 ? deadZone(drive, 0.07) : 0;
+    const brake = drive < -0.07 ? deadZone(-drive, 0.07) : 0;
+    return {
+      steer: deadZone(steer, 0.05),
+      throttle,
+      brake,
+      boost: touch.boost,
+    };
+  };
 
   const clearTouch = () => {
-    touch.left = false;
-    touch.right = false;
-    touch.gas = false;
-    touch.brake = false;
     touch.boost = false;
+    resetJoystick();
     document.querySelectorAll('.touch-btn.is-down').forEach((n) => n.classList.remove('is-down'));
   };
 
